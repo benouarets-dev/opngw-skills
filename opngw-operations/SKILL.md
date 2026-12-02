@@ -3,7 +3,7 @@ name: opngw-operations
 description: "Operate and debug applications behind opngw: gateway error codes, traffic log, security events, metrics, audit log and offline verification, log export to webhooks, syslog and OpenTelemetry, hosted application logs, database backups and restore, tenant export and import, retention and data subject requests. Use when a request fails, for monitoring, log shipping, restoring data, moving a tenant or compliance evidence."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Operate and debug

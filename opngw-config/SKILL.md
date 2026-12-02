@@ -3,7 +3,7 @@ name: opngw-config
 description: "Write and deploy opngw.yaml, the declarative configuration of an opngw tenant (pools, APIs, routes, rules, lists, WAF), with opngw config export and apply. Use when creating or changing routes, pools or any gateway configuration, previewing changes, deploying, rolling back or setting up a pipeline."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Configuration with `opngw.yaml`
