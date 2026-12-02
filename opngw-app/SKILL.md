@@ -3,7 +3,7 @@ name: opngw-app
 description: "Build a new application or API behind the opngw gateway and host it on opngw, from an empty folder to a protected, deployed endpoint. Use when starting a service behind opngw, choosing a starter (Node.js, Python, Go), local development with a gateway, or writing the opngw.yaml application manifest with buckets, SQLite, PostgreSQL or external databases."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # Build an application behind opngw
@@ -153,6 +153,13 @@ Backups are continuous and kept seven days. Restore to a point in time (every la
 ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
 `POST /api/v1/tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore`, both
 with `{"at": "<RFC 3339>"}`, or in the console.
+
+Sign-in: `auth: { kind: oidc, directory: Shop, domain: id.shop.example, component: web, redirect:
+/auth/callback, scopes: [shop:api] }` (all optional but `kind`; `domain` lets opngw create the
+directory) gives `${auth-issuer}`, `${auth-client-id}`, `${auth-directory-id}` and the secret
+`auth-client-secret`: opngw takes or creates the user directory and registers a web client with the
+component's route hosts as redirect URIs at the first deployment; nothing is entered by hand.
+Another directory or client is chosen in the application's settings.
 
 External: `provider: external` on `bucket`, `postgres` or `mysql` (MySQL only external; SQLite never)
 creates nothing and asks per environment for the URL secret `db-url` (`postgres://…` or

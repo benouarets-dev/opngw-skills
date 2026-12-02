@@ -65,6 +65,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/secrets` | Secrets of an application (names only). |  |
 | `DELETE /tenants/{tenant}/applications/{id}/secrets/{environment}/{name}` | Deletes a secret. |  |
 | `PUT /tenants/{tenant}/applications/{id}/secrets/{environment}/{name}` | Sets a secret value of one environment; containers that use it are replaced on the next deployment. | `SecretInput` |
+| `PUT /tenants/{tenant}/applications/{id}/sign-in/{environment}/{resource}` | Chooses the user directory (and optionally an existing client) of a sign-in resource; the next deployment uses them (ADR-0076). | `SignInInput` |
 | `DELETE /tenants/{tenant}/applications/{id}/source` | Disconnects the repository. |  |
 | `GET /tenants/{tenant}/applications/{id}/source` | The repository an application is built from. |  |
 | `PUT /tenants/{tenant}/applications/{id}/source` | Connects (or changes) the repository an application is built from. | `SourceInput` |
@@ -610,6 +611,11 @@ Fields marked * are required.
 ## SecretInput
 
 - `value`*: Up to 64 KiB of text.
+
+## SignInInput
+
+- `client`: An existing web client of that directory; its secret is replaced at the next deployment. Without it the next deployment creates a client.
+- `directory`*
 
 ## SimulateInput
 

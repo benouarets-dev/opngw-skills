@@ -3,7 +3,7 @@ name: opngw-identity
 description: "Verify the signed X-Opngw-Identity header in an application behind opngw, in Node.js, Python, Go, Rust or any other language, and authorize by scope, subject and tenant. Use when writing authentication middleware for a service behind the opngw gateway or debugging a rejected identity header."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # Verify the identity header
