@@ -3,7 +3,7 @@ name: opngw-versions
 description: "Run several versions of an API side by side in opngw, make a new version stable, deprecate old ones with Deprecation and Sunset headers, see who still calls them and retire them. Use when releasing a breaking API change or planning the end of an API version."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.7"
+  version: "0.1.8"
 ---
 
 # API versions
