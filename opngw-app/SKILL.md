@@ -3,7 +3,7 @@ name: opngw-app
 description: "Build a new application or API behind the opngw gateway and host it on opngw, from an empty folder to a protected, deployed endpoint. Use when starting a service behind opngw, choosing a starter (Node.js, Python, Go), local development with a gateway, or writing the opngw.yaml application manifest with buckets, SQLite, PostgreSQL or external databases."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.6"
+  version: "0.1.7"
 ---
 
 # Build an application behind opngw
@@ -175,6 +175,8 @@ only public addresses are reachable from applications.
 
 With GitHub connected (console → Hosting → GitHub), import a repository without a token and
 deploy on every push; a share link is `https://app.<domain>/deploy?repository=<github url>`.
+Every deployment of a connected application reads `opngw.yaml` from the branch again, so manifest
+changes are pushed, not edited in the console.
 From GitHub in one step: `opngw app import https://github.com/<owner>/<repo> --token-file t` then
 `opngw app deploy <app> --wait` builds every component with a `build` section (Dockerfile needed)
 and deploys it.

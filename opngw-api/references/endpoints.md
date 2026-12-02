@@ -56,7 +56,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}` | An application with its manifest. |  |
 | `PUT /tenants/{tenant}/applications/{id}` | Replaces the manifest; the name follows it. | `ManifestInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first. |  |
-| `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the stored manifest to an environment. | `DeployInput` |
+| `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the manifest to an environment (read again from the connected repository). | `DeployInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the manifest and images of an earlier deployment again (rollback). |  |
 | `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
