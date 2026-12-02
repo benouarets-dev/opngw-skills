@@ -3,7 +3,7 @@ name: opngw-app
 description: "Build a new application or API behind the opngw gateway and host it on opngw, from an empty folder to a protected, deployed endpoint. Use when starting a service behind opngw, choosing a starter (Node.js, Python, Go), local development with a gateway, or writing the opngw.yaml application manifest with buckets, SQLite, PostgreSQL or external databases."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.3"
+  version: "0.1.4"
 ---
 
 # Build an application behind opngw

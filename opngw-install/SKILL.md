@@ -3,7 +3,7 @@ name: opngw-install
 description: "Install and run opngw: the single-host installer with hosting, object storage and databases, the standalone gateway for development, Docker Compose, the cluster, runner, storage and database nodes, and the opngw command line tool. Use when opngw, opngw-gateway or an opngw image is missing, or when setting up an installation."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.3"
+  version: "0.1.4"
 ---
 
 # Install opngw
