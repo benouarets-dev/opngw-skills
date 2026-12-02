@@ -58,7 +58,9 @@ certificates from opngw's ACME client); there is no Caddy or HAProxy. Opt a cons
 for hosted applications (joins by itself), an internal registry (`127.0.0.1:5000`, TLS + login)
 and rootless BuildKit (mTLS); see docs/adr/0057-single-host-hosting-stack.md. A storage node serves
 object storage on `s3.<domain>` (`--storage-domain`; docs/guides/storage.md) and a database node
-the SQLite query API on `db.<domain>` (`--database-domain`; docs/guides/databases.md).
+the SQLite query API on `db.<domain>` (`--database-domain`; docs/guides/databases.md). The
+control plane serves the organizations' image registry on `registry.<domain>` (`--registry-domain`;
+`[registry]`, forwards to the internal registry; docs/guides/registry.md).
 
 Without `--non-interactive` it asks for missing values; `--install-docker` installs Docker Engine,
 `--region` labels the gateway (`eu`), `--sync-host` is the name other nodes reach the control plane
@@ -268,6 +270,19 @@ timeout_ms = 300000
 host = "db.example.com"
 upstream = ["database:9100"]
 timeout_ms = 60000
+
+[registry]                       # organizations' image registry (needs its own listener for /v2/)
+address = "0.0.0.0:5080"
+public_host = "registry.example.com"
+upstream = "https://registry:5000"            # the internal registry
+upstream_ca = "/etc/opngw/registry-ca.crt"
+upstream_password_env = "OPNGW_REGISTRY_PASSWORD"
+
+[[platform_route]]               # registry: large layers, long uploads
+host = "registry.example.com"
+upstream = ["control:5080"]
+max_body_bytes = 10737418240
+timeout_ms = 300000
 ```
 
 - `public_origin` must be the address people type: passkeys and the CSRF check depend on it.

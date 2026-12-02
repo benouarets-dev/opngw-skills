@@ -23,6 +23,7 @@ is shown once.
 | `config:deploy` | `apply --deploy`, rollback |
 | `audit:read` | Audit log |
 | `people:read`, `people:manage` | People and organizations of user directories (`opngw-auth`) |
+| `registry:pull`, `registry:push` | `docker pull`/`push` in the organization's image registry (`opngw-app`) |
 
 A token works for its tenant only, never beyond its owner's rights, and not for members or single
 sign-on.

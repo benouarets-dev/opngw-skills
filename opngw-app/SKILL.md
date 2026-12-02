@@ -187,3 +187,12 @@ secret per environment (`printf %s "$VALUE" | opngw app secret set <app> <env> <
 <component>=<registry/name@sha256:…> --wait`. Release steps run first; the new version takes over
 only when ready; a failure keeps the previous version. Roll back with **Deploy again** on an
 earlier deployment.
+
+Every organization has an image registry on `registry.<domain>` (guide [registry.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/registry.md)): images are
+`registry.<domain>/<organization-slug>/<path>:<tag>`. Sign in with `opngw registry login
+registry.<domain>` (confirm the code in the browser; only a revocable login is kept for docker) or,
+in pipelines, `printf %s "$OPNGW_TOKEN" | docker login registry.<domain> -u ci --password-stdin`
+with a management token holding `registry:push` (or `registry:pull`). Members of the organization
+and of its tenants pull; org owners/admins and tenant admins, editors and operators push; only
+owners/admins delete. Deploy a pushed image by its digest (`--image
+api=registry.<domain>/acme/api@sha256:…`); images of other organizations are refused.
