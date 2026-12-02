@@ -3,7 +3,7 @@ name: opngw-auth
 description: "Let callers into APIs behind opngw with API keys or OAuth/OIDC access tokens: route access rules, scopes, creating and rotating keys, signing people in with a user directory (OpenID Connect), connecting another identity provider, token introspection. Use for 401 or 403 from the gateway, new API consumers, or protecting a route."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.4"
+  version: "0.1.5"
 ---
 
 # Authentication of callers

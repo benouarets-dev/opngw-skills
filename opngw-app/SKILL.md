@@ -3,7 +3,7 @@ name: opngw-app
 description: "Build a new application or API behind the opngw gateway and host it on opngw, from an empty folder to a protected, deployed endpoint. Use when starting a service behind opngw, choosing a starter (Node.js, Python, Go), local development with a gateway, or writing the opngw.yaml application manifest with buckets, SQLite, PostgreSQL or external databases."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.4"
+  version: "0.1.5"
 ---
 
 # Build an application behind opngw
@@ -93,6 +93,7 @@ client ──HTTPS + API key or token──▶ gateway ──signed identity─�
 - [ ] The application is not reachable from outside except through the gateway.
 - [ ] The four calls of step 4 behave as listed, against the real gateway.
 - [ ] Every route has the narrowest `access`; `public: true` only where it is meant.
+- [ ] `oauth`/`zero_trust` name a user directory the tenant has (by name); otherwise the route stays offline.
 - [ ] `rate_limits` on every route, stricter on public ones (`opngw-protection`).
 - [ ] `waf: { mode: block }` after a period in `monitor`; `schema` from the OpenAPI document.
 - [ ] mTLS to the targets (`tls: true`) if the network between them is shared (`opngw-certificates`).
