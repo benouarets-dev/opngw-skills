@@ -3,7 +3,7 @@ name: opngw-app
 description: "Build a new application or API behind the opngw gateway and host it on opngw, from an empty folder to a protected, deployed endpoint. Use when starting a service behind opngw, choosing a starter (Node.js, Python, Go), local development with a gateway, or writing the opngw.yaml application manifest with buckets, SQLite, PostgreSQL or external databases."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # Build an application behind opngw
@@ -147,7 +147,7 @@ Resources, one per name, created per environment on the first deployment:
 |---|---|
 | `files: { kind: bucket }` | Own bucket and a key for it alone: `${files-bucket}`, `${files-endpoint}`, `${files-region}`, `${files-access-key-id}`, secret `files-secret-access-key` (S3 SDKs, path-style). Writes beyond the tenant's quota: `403 QuotaExceeded` |
 | `db: { kind: sqlite }` | `${db-url}` (POST JSON `{"sql", "params"}` or `{"batch": […]}`, one transaction per request), `${db-database-id}`, secret `db-token` (bearer token); 1 GiB limit at the start |
-| `db: { kind: postgres, version: "18" }` | Instance `db` (16, 17 or 18) in the environment's network; `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}`, `${db-owner-user}`; secrets `db-url` (application role, row-level security applies), `db-owner-url` (owner, for migrations), `db-password`, `db-owner-password`, `db-superuser-password`; `depends_on: [db]` waits for it |
+| `db: { kind: postgres, version: "18" }` | Instance `db` (16, 17 or 18) in the environment's network; `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}`, `${db-owner-user}`; secrets `db-url` (application role, row-level security applies), `db-owner-url` (owner, for migrations), `db-password`, `db-owner-password`, `db-superuser-password`; `depends_on: [db]` waits for it; `grants: explicit` gives the application role no rights on the owner's tables, sequences and functions (the migrations grant them) |
 
 Backups are continuous and kept seven days. Restore to a point in time (every later change is lost;
 ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
