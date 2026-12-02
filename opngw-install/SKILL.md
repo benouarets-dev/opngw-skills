@@ -46,7 +46,9 @@ Builders with little memory: `--build-arg CARGO_PROFILE_RELEASE_LTO=off --build-
 
 ## One server for production
 
-`./install.sh --domain example.com --acme-email ops@example.com` (Ubuntu/Debian, Docker) runs the
+`curl -fsSL https://raw.githubusercontent.com/benouarets-dev/opngw/main/install.sh | bash -s -- --domain
+example.com --acme-email ops@example.com` (or `./install.sh …` in a checkout; Ubuntu/Debian, Docker;
+later `… | bash -s -- --update` updates and keeps every setting) runs the
 control plane, consoles, sign-in pages and a gateway on one host. The gateway owns 80/443 and
 serves the tenant console on `app.<domain>` and the platform console on `admin.<domain>` itself (`[[platform_route]]` in `control.toml`,
 certificates from opngw's ACME client); there is no Caddy or HAProxy. Opt a console out with
