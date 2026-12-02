@@ -3,7 +3,7 @@ name: opngw-api
 description: "Automate opngw through its management API: authentication, conventions, errors and the endpoint list for pools, APIs, routes, API keys, directories, firewall, deployments, certificates, hosted applications, buckets, databases, logs and audit. Use when opngw.yaml is not enough, for example to create API keys from a script, set application secrets, deploy, roll back, restore or read logs."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.5"
+  version: "0.1.6"
 ---
 
 # Management API
