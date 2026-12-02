@@ -120,7 +120,7 @@ holds configuration, applications with secrets and variables, user directories w
 certificates and keys, and, with object storage, bucket objects and database backups.
 Organization owners and admins only; the endpoints `POST /api/v1/tenants/{tenant}/export`
 (`{"passphrase"}`) and `POST /api/v1/organizations/{org}/tenants/import` (archive as body,
-passphrase percent-encoded in `x-opngw-passphrase`) need the console session (cookie
+passphrase percent-encoded in `x-transfer-passphrase`) need the console session (cookie
 `__Host-opngw_session` and the console's `Origin`); management tokens are refused. Deploy the
 applications again after an import.
 
