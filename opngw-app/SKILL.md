@@ -1,0 +1,179 @@
+---
+name: opngw-app
+description: "Build a new application or API behind the opngw gateway and host it on opngw, from an empty folder to a protected, deployed endpoint. Use when starting a service behind opngw, choosing a starter (Node.js, Python, Go), local development with a gateway, or writing the opngw.yaml application manifest with buckets, SQLite, PostgreSQL or external databases."
+license: AGPL-3.0-only (text), MIT (code examples and starters)
+metadata:
+  version: "0.1.0"
+---
+
+# Build an application behind opngw
+
+An application behind opngw does not handle passwords, API keys or tokens. The gateway
+authenticates the caller, removes the credential and sends a signed `X-Opngw-Identity` header. The
+application verifies that header and decides what the caller may do.
+
+```text
+client ──HTTPS + API key or token──▶ gateway ──signed identity──▶ your application
+```
+
+## Contract of every application
+
+1. `GET /healthz` answers `200` without authentication. The gateway's health check calls it; expose
+   no data there.
+2. Every other endpoint verifies `X-Opngw-Identity` and answers `401` without a valid one. Never
+   trust the header unverified, and never skip the check because "only the gateway can reach us".
+3. Permissions come from the verified `scopes`. A missing scope is `403`.
+4. The application listens on a private address. The gateway is the only way in from outside.
+5. Configuration comes from the environment; a missing value stops the start (fail closed):
+
+| Variable | Meaning |
+|---|---|
+| `OPNGW_JWKS_URL` | `https://<gateway>/.well-known/opngw/jwks.json` |
+| `OPNGW_POOL_ID` | Expected audience: the **pool id** with a control plane, the **pool name** with a standalone gateway |
+| `OPNGW_CA_FILE` | Optional PEM file, if the gateway's certificate comes from a private CA |
+| `HOST`, `PORT` | Listen address, default `127.0.0.1:8000` |
+
+## Steps
+
+1. **Check the prerequisites:** `sh scripts/doctor.sh` (path relative to this skill). It only reads.
+   Install what it reports missing (`opngw-install`).
+2. **Copy a starter** into the project. All three implement the same endpoints and pass the same
+   smoke test:
+
+   | Starter | Verifies with | Start |
+   |---|---|---|
+   | `assets/node` | `jose` | `pnpm install && node server.mjs` |
+   | `assets/python` | FastAPI + `PyJWT` | `uv run server.py` |
+   | `assets/go` | standard library only | `go run .` |
+
+   For another language follow `opngw-identity`. In an existing service add only the verifier and the
+   `/healthz` endpoint.
+   The starters are MIT-licensed: the application keeps its own license. Keep the SPDX lines in the
+   files taken over.
+3. **Start a local gateway:** copy `assets/local/` to `opngw-local/` in the project and run
+
+   ```sh
+   sh opngw-local/setup.sh          # certificates, API key and gateway.toml in .opngw/
+   opngw-gateway --config .opngw/gateway.toml --pretty
+   ```
+
+   With Docker instead of a local binary:
+
+   ```sh
+   sh opngw-local/setup.sh docker
+   OPNGW_UID=$(id -u) OPNGW_GID=$(id -g) docker compose -f opngw-local/compose.yaml up
+   ```
+
+   The container reaches the application on the host, so start it with `HOST=0.0.0.0`.
+   `.opngw/` holds secrets and is git-ignored by its own `.gitignore`.
+4. **Start the application** with the environment `setup.sh` prints, then check it:
+
+   ```sh
+   curl --cacert .opngw/ca.pem -H "X-Api-Key: $(cat .opngw/api-key)" https://localhost:8443/api/me
+   ```
+
+   | Call | Expected |
+   |---|---|
+   | without a key, through the gateway | `401` from the gateway |
+   | with the key | `200` and the caller's identity |
+   | directly on the application's port, without the header | `401` from the application |
+   | `POST /api/items` with a key without `items:write` | `403` |
+
+   All four must hold before adding features.
+5. **Add features.** Each endpoint names the scope it needs. Route-level rules belong to the gateway
+   (`opngw-config`), fine-grained ones to the application.
+6. **Write the tenant configuration** from `assets/opngw.yaml` (`format: 1`) and deploy it
+   (`opngw-config`). Set `OPNGW_POOL_ID` to the pool's id, which exists after the first apply. If
+   opngw also hosts the repository, `opngw.yaml` there is the application manifest (below): save
+   the tenant configuration under another name, such as `opngw-config.yaml`.
+7. **Before production** go through the checklist below.
+
+## Checklist before production
+
+- [ ] The application is not reachable from outside except through the gateway.
+- [ ] The four calls of step 4 behave as listed, against the real gateway.
+- [ ] Every route has the narrowest `access`; `public: true` only where it is meant.
+- [ ] `rate_limits` on every route, stricter on public ones (`opngw-protection`).
+- [ ] `waf: { mode: block }` after a period in `monitor`; `schema` from the OpenAPI document.
+- [ ] mTLS to the targets (`tls: true`) if the network between them is shared (`opngw-certificates`).
+- [ ] API versions from the first release (`opngw-versions`).
+- [ ] `opngw config apply --dry-run` runs on every merge request.
+- [ ] Logs use `X-Request-Id`, so gateway and application entries can be matched (`opngw-operations`).
+
+## What the application receives
+
+- `X-Opngw-Identity` (not on `public` routes), `X-Request-Id`, `X-Forwarded-For`,
+  `X-Forwarded-Proto: https`, `X-Forwarded-Host`.
+- Client-supplied `X-Opngw-*` and forwarding headers are removed or replaced. The
+  header with the caller's credential is removed on authenticated routes.
+- The full path, unless the route has `strip_prefix: true` or a `rewrite`. A version segment such as
+  `/v2` is always removed.
+
+Public routes carry no identity, so the application cannot tell the caller apart there. Keep them
+read-only, or put a user login of the application itself behind them.
+
+## Hosting the application on opngw (M18, in progress)
+
+opngw also builds and runs applications from a repository. The repository carries an application
+manifest `opngw.yaml` with `version: 1`: components (`api`, `application`, `workflow`, `worker`)
+with a build context and Dockerfile, an image or a preset, ports, replicas, resources, health checks,
+volumes, variables, secret names (never values), dependencies, routes in the normal route model and
+environments. A `worker` has no route: a queue consumer, or with `port` and `protocol: tcp` a
+service only other components reach. Check the file offline with `opngw app validate`; every
+problem comes with line and column. Format and examples: [application-manifest.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/application-manifest.md).
+The manifest accepts `workflow` triggers and `pull_requests: true` previews, but opngw does not
+run them yet.
+
+Containers run on runner nodes ([runners.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/runners.md)): images pinned by digest, no privileges,
+one private network per application environment (reach other components by name), `start`
+replaces the image's `CMD`, and `OPNGW_APPLICATION`, `OPNGW_ENVIRONMENT`, `OPNGW_COMPONENT` and
+`OPNGW_REPLICA` are set. Listen on the declared port on all interfaces of the container. Without
+`resources` a container gets 1 GiB of memory and one CPU core. With the host firewall
+(`opngw-install`) an environment reaches its own components, the internet and public addresses,
+not other tenants, the host or private ranges; other applications only through the gateway.
+Readiness checks pass on any 2xx/3xx and must not depend on the `Host` header (they come from the
+runner's internal address).
+
+Declare secrets opngw creates (`secrets: { db-password: { generate: password } }`), computes
+(`database-url: { value: "postgres://u:${db-password}@db/app" }`) or asks for (only a
+`description`), and settings under `variables` used as `${NAME}` in `env`; never commit values.
+What an environment still needs: `GET …/applications/{id}/inputs`; a deployment without it fails
+with `422 missing_inputs`. Verify `X-Opngw-Identity` against `${OPNGW_IDENTITY_AUDIENCE}` (the
+component's pool) and the JWKS at `https://<host>/.well-known/opngw/jwks.json`.
+
+Resources, one per name, created per environment on the first deployment:
+
+| Resource | Gives |
+|---|---|
+| `files: { kind: bucket }` | Own bucket and a key for it alone: `${files-bucket}`, `${files-endpoint}`, `${files-region}`, `${files-access-key-id}`, secret `files-secret-access-key` (S3 SDKs, path-style). Writes beyond the tenant's quota: `403 QuotaExceeded` |
+| `db: { kind: sqlite }` | `${db-url}` (POST JSON `{"sql", "params"}` or `{"batch": […]}`, one transaction per request), `${db-database-id}`, secret `db-token` (bearer token); 1 GiB limit at the start |
+| `db: { kind: postgres, version: "18" }` | Instance `db` (16, 17 or 18) in the environment's network; `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}`, `${db-owner-user}`; secrets `db-url` (application role, row-level security applies), `db-owner-url` (owner, for migrations), `db-password`, `db-owner-password`, `db-superuser-password`; `depends_on: [db]` waits for it |
+
+Backups are continuous and kept seven days. Restore to a point in time (every later change is lost;
+ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
+`POST /api/v1/tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore`, both
+with `{"at": "<RFC 3339>"}`, or in the console.
+
+External: `provider: external` on `bucket`, `postgres` or `mysql` (MySQL only external; SQLite never)
+creates nothing and asks per environment for the URL secret `db-url` (`postgres://…` or
+`mysql://…`; opngw derives `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}` and
+`db-password`) or, for a bucket, the variables `files-bucket`/`-endpoint`/`-region`/`-access-key-id`
+and the secret `files-secret-access-key`. Same names as with opngw, so switching is one line. An
+external PostgreSQL resource has no `version`, no `db-superuser-password` and no instance for
+`depends_on`; its owner values equal the application's. MySQL gives no owner values. opngw keeps
+no backups of external resources. Variables are set in the console or with
+`PUT /api/v1/tenants/{tenant}/applications/{id}/variables/{environment}/{name}` (no CLI command);
+only public addresses are reachable from applications.
+
+With GitHub connected (console → Hosting → GitHub), import a repository without a token and
+deploy on every push; a share link is `https://app.<domain>/deploy?repository=<github url>`.
+From GitHub in one step: `opngw app import https://github.com/<owner>/<repo> --token-file t` then
+`opngw app deploy <app> --wait` builds every component with a `build` section (Dockerfile needed)
+and deploys it.
+
+Deploy prebuilt images (guide [deployments.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/deployments.md)): `opngw app push -f opngw.yaml`, set every referenced
+secret per environment (`printf %s "$VALUE" | opngw app secret set <app> <env> <name>`, or
+`--from-file`), then `opngw app deploy <app> --environment production --image
+<component>=<registry/name@sha256:…> --wait`. Release steps run first; the new version takes over
+only when ready; a failure keeps the previous version. Roll back with **Deploy again** on an
+earlier deployment.

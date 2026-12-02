@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Björn Benouarets
+# SPDX-License-Identifier: MIT
+format: 1
+pools:
+  - name: app
+    targets: ["127.0.0.1:8000"]
+    health_check: { path: /healthz }
+apis:
+  - name: App
+    versions:
+      - name: 1
+        status: stable
+routes:
+  - api: App
+    version: 1
+    prefix: /api
+    pool: app
+    access: { api_key: { scopes: [items:read] } }
+    rate_limits:
+      - { key: credential, requests: 100, window_seconds: 60 }
+      - { key: ip, requests: 300, window_seconds: 60 }
+    max_body_bytes: 1048576
+    timeout_ms: 10000
+waf:
+  mode: monitor

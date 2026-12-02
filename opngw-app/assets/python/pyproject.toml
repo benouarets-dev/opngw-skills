@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Björn Benouarets
+# SPDX-License-Identifier: MIT
+[project]
+name = "opngw-app"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi>=0.165,<1", "pyjwt[crypto]>=2.15,<3", "uvicorn>=0.54,<1"]

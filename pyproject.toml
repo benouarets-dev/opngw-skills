@@ -1,0 +1,41 @@
+# Installer for agents without Node.js: uvx --from "git+https://github.com/benouarets-dev/opngw-skills" opngw-skills
+[project]
+name = "opngw-skills"
+version = "0.1.0"
+description = "Agent skills for opngw, the self-hosted API gateway"
+readme = "README.md"
+license = "AGPL-3.0-only AND MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.urls]
+Homepage = "https://opngw.com"
+Repository = "https://github.com/benouarets-dev/opngw-skills"
+
+[project.scripts]
+opngw-skills = "opngw_skills:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["opngw_skills"]
+
+# Every skill; scripts/skills.sh checks that none is missing.
+[tool.hatch.build.targets.wheel.force-include]
+"opngw" = "opngw_skills/skills/opngw"
+"opngw-api" = "opngw_skills/skills/opngw-api"
+"opngw-app" = "opngw_skills/skills/opngw-app"
+"opngw-auth" = "opngw_skills/skills/opngw-auth"
+"opngw-certificates" = "opngw_skills/skills/opngw-certificates"
+"opngw-config" = "opngw_skills/skills/opngw-config"
+"opngw-identity" = "opngw_skills/skills/opngw-identity"
+"opngw-install" = "opngw_skills/skills/opngw-install"
+"opngw-operations" = "opngw_skills/skills/opngw-operations"
+"opngw-protection" = "opngw_skills/skills/opngw-protection"
+"opngw-versions" = "opngw_skills/skills/opngw-versions"
+
+# A local checkout is rebuilt when a skill changes; uv would only look at this file.
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "opngw*/**/*" }]

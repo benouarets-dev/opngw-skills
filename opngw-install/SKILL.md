@@ -1,0 +1,281 @@
+---
+name: opngw-install
+description: "Install and run opngw: the single-host installer with hosting, object storage and databases, the standalone gateway for development, Docker Compose, the cluster, runner, storage and database nodes, and the opngw command line tool. Use when opngw, opngw-gateway or an opngw image is missing, or when setting up an installation."
+license: AGPL-3.0-only (text), MIT (code examples and starters)
+metadata:
+  version: "0.1.0"
+---
+
+# Install opngw
+
+There are no published images or packages yet; build from source. Pick the smallest setup that does
+the job.
+
+| Goal | Setup |
+|---|---|
+| Develop an application | Standalone gateway (`opngw-app` prepares it) |
+| Console, deployments, API keys, several tenants | Compose, one host |
+| High availability | Compose cluster, or packages with systemd |
+
+## Command line tool and gateway
+
+Needs Rust 1.100 or newer.
+
+```sh
+cargo install --locked --git https://github.com/benouarets-dev/opngw opngw-cli opngw-gateway
+opngw --version
+opngw-gateway --version
+```
+
+From a checkout: `cargo build --release -p opngw-cli -p opngw-gateway`. Runner, storage and database
+nodes also need the host agent: add the package opngw-agent to the same command.
+
+## Images
+
+```sh
+git clone https://github.com/benouarets-dev/opngw && cd opngw
+for target in control gateway edge agent; do
+  docker build -f deploy/docker/Dockerfile --target $target -t opngw/$target:dev .
+done
+for app in console platform login; do
+  docker build -f deploy/docker/console.Dockerfile --build-arg APP=$app -t opngw/$app:dev .
+done
+```
+
+Builders with little memory: `--build-arg CARGO_PROFILE_RELEASE_LTO=off --build-arg CARGO_BUILD_JOBS=2`.
+
+## One server for production
+
+`./install.sh --domain example.com --acme-email ops@example.com` (Ubuntu/Debian, Docker) runs the
+control plane, consoles, sign-in pages and a gateway on one host. The gateway owns 80/443 and
+serves the tenant console on `app.<domain>` and the platform console on `admin.<domain>` itself (`[[platform_route]]` in `control.toml`,
+certificates from opngw's ACME client); there is no Caddy or HAProxy. Opt a console out with
+`--no-console-letsencrypt` / `--no-platform-letsencrypt` to keep it on a local address
+(`--console-bind`, `--platform-bind`). The same host runs the runner
+for hosted applications (joins by itself), an internal registry (`127.0.0.1:5000`, TLS + login)
+and rootless BuildKit (mTLS); see docs/adr/0057-single-host-hosting-stack.md. A storage node serves
+object storage on `s3.<domain>` (`--storage-domain`; docs/guides/storage.md) and a database node
+the SQLite query API on `db.<domain>` (`--database-domain`; docs/guides/databases.md).
+
+Without `--non-interactive` it asks for missing values; `--install-docker` installs Docker Engine,
+`--region` labels the gateway (`eu`), `--sync-host` is the name other nodes reach the control plane
+by, `--acme-staging` tests against Let's Encrypt staging. The runner pulls only from
+`--allow-registries` (default `localhost:5000,docker.io/library`, comma separated); add e.g.
+`ghcr.io/acme` for prebuilt images. It pins PostgreSQL 16, 17 and 18 by digest
+(`[hosting] postgres_images`); a version it cannot pull is not offered.
+
+Hosted applications and builds are tenant code. `install.sh` installs `opngw-firewall.service`
+(`deploy/host/opngw-firewall.sh`, needs iptables and systemd, else it warns): application networks
+come from `OPNGW_TENANT_SUBNETS` (`10.234.0.0/16`) and reach the internet and public addresses,
+not other tenants, the platform's services, the host or private ranges; BuildKit sits in its own
+network opngw-build (docs/adr/0072-tenant-network-isolation.md). Containers without `resources`
+get 1 GiB of memory and one CPU core. `[hosting] storage_quota_bytes` in `control.toml` limits the
+bytes each tenant keeps in buckets (commented out: no limit).
+
+## One host with Docker Compose
+
+```sh
+cd deploy/compose/single
+export OPNGW_SETUP_KEY=$(openssl rand -hex 32)
+docker compose up -d
+docker compose logs control | grep setup_token
+```
+
+| Address | What |
+|---|---|
+| `http://localhost:3001` | Platform console: first admin (one-time setup token), organizations, nodes |
+| `http://localhost:3000` | Tenant console |
+| `https://localhost:8443` | Gateway (self-signed until a certificate is issued) |
+
+First steps, by a person in the browser because passkeys are required:
+
+1. Platform console: enter the setup token, register a passkey, save the recovery codes.
+2. Create an organization and a tenant.
+3. Tenant console → Settings → API tokens: a token for `opngw` (`opngw-config`).
+
+Keep `OPNGW_SETUP_KEY`: it registers gateways. The volumes hold the PKI master key and the snapshot
+signing key; back them up.
+
+## Cluster
+
+`deploy/compose/cluster` starts a control plane, gateways in two regions and edges;
+`deploy/compose/cluster/smoke.sh` starts it, scales it and checks that every edge forwards. Nodes on
+other hosts join with a setup key from the platform console → Nodes → Setup keys:
+
+```toml
+# gateway.toml
+[listener]
+address = "0.0.0.0:8443"
+http_address = "0.0.0.0:80"
+
+[admin]
+address = "127.0.0.1:9090"
+
+[sync]
+endpoint = "https://control.example.com:8444"
+ca = "/etc/opngw/sync-ca.pem"
+setup_key_file = "/run/secrets/opngw-setup-key"
+node_name = "gw-eu-1"
+state_dir = "/var/lib/opngw"
+```
+
+Check a file before starting a node: `opngw-gateway --check --config gateway.toml`.
+
+Runners for hosted applications (M18) join with a setup key of the role **Runner** and run the
+Docker Engine plus the host agent `opngw-agent run` (guide: docs/guides/runners.md). Install the
+host firewall there too (`deploy/host/opngw-firewall.sh`, `deploy/systemd/opngw-firewall.service`),
+with the same pool as `--tenant-subnets` (default `10.234.0.0/16`):
+
+```sh
+opngw-agent enroll --endpoint https://control.example.com:8444 --ca /etc/opngw/sync-ca.pem \
+  --setup-key-file /run/secrets/opngw-setup-key --state-dir /var/lib/opngw-agent
+opngw-agent run --endpoint https://control.example.com:8444 --ca /etc/opngw/sync-ca.pem \
+  --publish-address 127.0.0.1 --allow-registry ghcr.io/acme
+```
+
+`--publish-address` must be a private address (never `0.0.0.0`); without `--allow-registry` every
+image is refused. Builds need `--buildkit-addr`; private registries `--registry-auth`.
+
+Storage nodes for object storage (M19) join with a setup key of the role **Storage** and run
+`opngw-agent storage` (guide: docs/guides/storage.md); the S3 API listens on a private address:
+
+```sh
+OPNGW_SETUP_KEY_FILE=/run/secrets/opngw-setup-key opngw-agent storage \
+  --endpoint https://control.example.com:8444 --ca /etc/opngw/sync-ca.pem \
+  --state-dir /var/lib/opngw-storage --listen 10.0.0.7:9000
+```
+
+Database nodes for SQLite (M19) join with a setup key of the role **Database** and run
+`opngw-agent database` with the same options (state `/var/lib/opngw-database`, default listen
+`127.0.0.1:9100`; guide: docs/guides/databases.md).
+
+## Standalone gateway
+
+Pools, routes and API keys in the file, no control plane. Not combined with `[sync]`.
+
+```toml
+# gateway.toml
+[listener]
+address = "0.0.0.0:8443"
+tls = { cert = "certs/gateway.pem", key = "certs/gateway-key.pem" }
+
+[admin]
+address = "127.0.0.1:9090"
+
+[[pool]]
+name = "app"
+targets = ["127.0.0.1:8000"]
+health_check = { path = "/healthz" }
+
+[[route]]
+prefix = "/api"
+pool = "app"
+access = { api_key = { scopes = ["items:read"] }, oauth = { directory = "corp", scopes = ["items.read"] } }
+rate_limits = [{ key = "credential", requests = 100, window_seconds = 60 }]
+
+[[api_key]]
+id = "k1a2b3c4d5"
+sha256 = "4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5"
+scopes = ["items:read"]
+
+[[directory]]
+name = "corp"
+issuer = "https://login.example.com/"
+jwks_uri = "https://login.example.com/.well-known/jwks.json"
+audiences = ["api://example"]
+```
+
+The key a client sends is `opngw_live_<id>_<secret>`; `sha256` is the SHA-256 of `<secret>` in hex.
+Every option with its default: `deploy/config/gateway.example.toml` and
+`deploy/config/control.example.toml` in the repository; `[hosting]` is shown below.
+
+## Sign-in pages of user directories
+
+Needed only for applications that sign people in with opngw (`opngw-auth`): the app `login/` (port 3002,
+`OPNGW_LOGIN_API_URL`) behind the gateways, and `[login]` and, for invitations, sign-up and
+password reset, `[mail]` in `control.toml` (next section).
+
+Development without domain and mail server: `deploy/compose/single/compose.dev.yaml` (directory on the domain
+`localhost:3002`, mails in Mailpit at `http://localhost:8025`).
+
+## Control plane settings worth knowing
+
+```toml
+# control.toml
+public_origin = "https://console.example.com"
+signing_key = "/var/lib/opngw/sync-signing.pk8"
+
+[listener]
+address = "127.0.0.1:8080"
+
+[database]
+url = "sqlite:///var/lib/opngw/control.db"
+
+[pki]
+master_key = "/var/lib/opngw/pki-master.key"
+public_url = "https://control.example.com"
+auto_setup = true
+
+[sync]
+address = "0.0.0.0:8444"
+names = ["control.example.com"]
+ca_out = "/shared/sync-ca.pem"
+
+[acme]
+directory = "https://acme-v02.api.letsencrypt.org/directory"
+contact = ["mailto:ops@example.com"]
+accept_terms = true
+
+[login]
+address = "127.0.0.1:8082"       # for the sign-in pages only
+upstream = ["127.0.0.1:3002"]    # sign-in pages as gateways reach them
+
+[mail]                           # invitations, sign-up, password reset
+host = "smtp.example.com"
+port = 587
+security = "starttls"
+from = "no-reply@example.com"
+username = "opngw"
+password_file = "/run/secrets/smtp-password"
+
+[hosting]                        # hosted applications (install.sh writes it)
+build_registry = "registry:5000"           # BuildKit pushes here
+pull_registry = "localhost:5000"           # runners pull from here
+storage_endpoint = "https://s3.example.com"
+database_endpoint = "https://db.example.com"
+backup_endpoint = "http://storage:9000"    # database backups; none without it
+storage_quota_bytes = 107374182400         # per tenant in buckets; no limit without it
+postgres_images = { "18" = "docker.io/library/postgres:18-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+
+[[platform_route]]               # the gateway serves the consoles itself (no other proxy)
+host = "app.example.com"
+upstream = ["control:3000"]
+
+[[platform_route]]
+host = "admin.example.com"
+upstream = ["control:3001"]
+
+[[platform_route]]               # object storage; may exceed the gateways' body limit
+host = "s3.example.com"
+upstream = ["storage:9000"]
+max_body_bytes = 5905580032
+timeout_ms = 300000
+
+[[platform_route]]               # SQLite query API
+host = "db.example.com"
+upstream = ["database:9100"]
+timeout_ms = 60000
+```
+
+- `public_origin` must be the address people type: passkeys and the CSRF check depend on it.
+- The management API is served in plain HTTP on loopback only; any other address needs `tls`.
+- Probes: `/healthz`, `/readyz` and `/metrics` on the gateway's admin address. Keep it internal.
+
+## Verify
+
+```sh
+curl -sf http://127.0.0.1:9090/readyz
+curl -s --cacert ca.pem https://localhost:8443/.well-known/opngw/jwks.json
+```
+
+The JWKS lists one key per gateway. An unknown path answers `404` with `no_route`.

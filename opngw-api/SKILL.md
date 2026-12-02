@@ -1,0 +1,92 @@
+---
+name: opngw-api
+description: "Automate opngw through its management API: authentication, conventions, errors and the endpoint list for pools, APIs, routes, API keys, directories, firewall, deployments, certificates, hosted applications, buckets, databases, logs and audit. Use when opngw.yaml is not enough, for example to create API keys from a script, set application secrets, deploy, roll back, restore or read logs."
+license: AGPL-3.0-only (text), MIT (code examples and starters)
+metadata:
+  version: "0.1.0"
+---
+
+# Management API
+
+Prefer `opngw.yaml` (`opngw-config`) for configuration; use the API for what the file does not cover:
+API keys, directories, certificates, imports, logs, rollbacks, hosted applications (secrets,
+variables, deployments), buckets and access keys, databases and their tokens, restores.
+
+## Conventions
+
+- Base: `$OPNGW_URL/api`, JSON, `Authorization: Bearer $OPNGW_TOKEN`, and the required
+  `api-version=1` query parameter on every request. `/api/v1` remains available for compatibility.
+- A token reaches `GET /api/token?api-version=1` and `/api/tenants/{tenant}/…` of its tenant, except members
+  and single sign-on. Everything else needs a person in the console.
+- Errors: `{"error": "<code>", "message": "<text>"}`. `400` invalid input (the message names the
+  place), `401` token missing or expired, `403` scope missing, `404` unknown or not visible,
+  `409` conflict, `422` rejected by its state.
+- Times are RFC 3339, ids are UUIDs. Request bodies up to 64 KiB, OpenAPI documents up to 2 MiB.
+- Tenant export and import (`opngw-operations`) act for a signed-in organization owner or admin
+  and need the console session; tokens are refused.
+- Secrets (keys, EAB keys, webhook secrets) are in the response once.
+- Changes land in the draft; `POST …/deployments` puts them live. API keys and directories are
+  live at once.
+
+Endpoints: [references/endpoints.md](references/endpoints.md), generated from the code. The exact
+schemas of an installation: `GET /api/openapi.json?api-version=1`.
+
+## Recipes
+
+Tenant of the token:
+
+```sh
+TENANT=$(curl -sf -H "Authorization: Bearer $OPNGW_TOKEN" "$OPNGW_URL/api/token?api-version=1" | jq -r .tenant_id)
+```
+
+Pool id by name (the `aud` of the identity header):
+
+```sh
+curl -sf -H "Authorization: Bearer $OPNGW_TOKEN" "$OPNGW_URL/api/tenants/$TENANT/pools?api-version=1" |
+  jq -r '.[] | select(.name == "app") | .id'
+```
+
+Import an OpenAPI document, dry run first:
+
+```sh
+jq -n --slurpfile doc openapi.json --arg pool "$POOL_ID" \
+  '{document: $doc[0], pool_id: $pool, version: "1", status: "stable",
+    access: {api_key: {scopes: []}}, dry_run: true}' |
+  curl -sf -X POST "$OPNGW_URL/api/tenants/$TENANT/apis/import?api-version=1" \
+    -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @-
+```
+
+Pending changes, deploy, roll back:
+
+```sh
+curl -sf -H "Authorization: Bearer $OPNGW_TOKEN" "$OPNGW_URL/api/tenants/$TENANT/changes?api-version=1"
+curl -sf -X POST -H "Authorization: Bearer $OPNGW_TOKEN" "$OPNGW_URL/api/tenants/$TENANT/deployments?api-version=1"
+curl -sf -X POST -H "Authorization: Bearer $OPNGW_TOKEN" \
+  "$OPNGW_URL/api/tenants/$TENANT/deployments/$REVISION/rollback?api-version=1"
+```
+
+Hosted application: what an environment still needs, set a variable and a secret, deploy:
+
+```sh
+APP_URL="$OPNGW_URL/api/tenants/$TENANT/applications/$APP"
+curl -sf -H "Authorization: Bearer $OPNGW_TOKEN" "$APP_URL/inputs?api-version=1"
+jq -n --arg v "https://shop.example.com" '{value: $v}' |
+  curl -sf -X PUT "$APP_URL/variables/production/PUBLIC_URL?api-version=1" \
+    -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @-
+jq -n --rawfile v smtp-password.txt '{value: $v}' |
+  curl -sf -X PUT "$APP_URL/secrets/production/smtp-password?api-version=1" \
+    -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @-
+jq -n '{environment: "production"}' |
+  curl -sf -X POST "$APP_URL/deployments?api-version=1" \
+    -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @-
+```
+
+Runtime logs (`GET …/applications/{id}/logs`) need `config:deploy`; output may contain personal data.
+
+## Rules
+
+- Show what a call will change and get agreement before deploying, rolling back, revoking or deleting,
+  unless the user asked for exactly that.
+- Do not print tokens or keys; pass them through the environment, and pipe new secrets into the
+  secret store.
+- Make scripts repeatable: list first, create only what is missing.

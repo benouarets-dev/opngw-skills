@@ -1,0 +1,672 @@
+# Endpoints
+
+Generated from the code; do not edit. Paths are below `/api/v1`. Roles and token scopes still
+apply: reading needs `config:read` or `audit:read`, changing `config:write`, deploying
+`config:deploy`; a few endpoints need a tenant admin in the console.
+
+## account
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /token` | The token of this request: its tenant, scopes and expiry (for the command line tool). |  |
+
+## acme
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/acme-server` | Internal ACME server: directory URL and binding keys. |  |
+| `POST /tenants/{tenant}/acme-server/eab-keys` | Creates a binding key for ACME clients of targets. | `EabKeyRequest` |
+| `DELETE /tenants/{tenant}/acme-server/eab-keys/{id}` | Deletes a binding key; accounts created with it stop working. |  |
+| `GET /tenants/{tenant}/deployments/{revision}/dns-declarations` | Reads the DNS declarations captured with a deployed revision. |  |
+| `POST /tenants/{tenant}/deployments/{revision}/dns/apply` | Explicitly applies conflict-free DNS changes for a deployed revision and records an audit summary. Conflicting, unowned, or in-flight entries are never mutated; owned deletions run only when `allow_deletes` is `true`. | `DeploymentDnsApplyRequest` |
+| `GET /tenants/{tenant}/deployments/{revision}/dns/preview` | Reads the declarations captured with a revision and compares them with the previous revision. A missing target declaration is a delete candidate only for a still-owned provider record. |  |
+| `POST /tenants/{tenant}/deployments/{revision}/dns/preview` | Reads a deployed revision and the provider's current records to show a DNS diff. No DNS mutation occurs and no unowned record is adopted. | `DeploymentDnsPlanRequest` |
+| `GET /tenants/{tenant}/dns-declarations` | Reads the editable public DNS declarations of a tenant. |  |
+| `PUT /tenants/{tenant}/dns-declarations` | Replaces the editable declarations. This changes no provider records. |  |
+| `GET /tenants/{tenant}/dns-providers` | DNS providers of a tenant (DNS-01). |  |
+| `POST /tenants/{tenant}/dns-providers` | Adds a DNS provider; its credentials are sealed and never returned. | `DnsProviderRequest` |
+| `DELETE /tenants/{tenant}/dns-providers/{id}` | Deletes a DNS provider; rejected while a certificate uses it. |  |
+| `POST /tenants/{tenant}/dns-providers/{id}/records` | Creates only a new A/AAAA/CNAME at the exact host of a tenant route. A pending intent is persisted before the provider call, and a marker in the provider record makes retries safe. | `DnsRecordPreviewRequest` |
+| `POST /tenants/{tenant}/dns-providers/{id}/records/preview` |  | `DnsRecordPreviewRequest` |
+| `GET /tenants/{tenant}/managed-dns-records` | Lists only records created or reserved by opngw, not arbitrary provider-zone contents. |  |
+| `GET /tenants/{tenant}/managed-dns-records/drift` | Read-only drift check comparing all opngw-owned DNS records against live Cloudflare records and the latest deployed revision. Never mutates DNS or exposes external values. |  |
+| `POST /tenants/{tenant}/managed-dns-records/reconcile` | Explicitly reconciles opngw-owned DNS records with the latest deployed revision. Detects externally modified records before any provider mutation and records an audit summary. | `ManagedDnsReconcileRequest` |
+| `DELETE /tenants/{tenant}/managed-dns-records/{id}` | Deletes only the provider record whose ID, marker and old value match the stored ownership. |  |
+| `PUT /tenants/{tenant}/managed-dns-records/{id}` | Changes only a record previously created by opngw. The name and kind are immutable. | `DnsRecordPreviewRequest` |
+| `GET /tenants/{tenant}/public-certificates` | Public certificates of a tenant. |  |
+| `POST /tenants/{tenant}/public-certificates` | Requests a certificate from the ACME CA; it is ordered in the background and distributed to all gateways once issued. | `PublicCertificateRequest` |
+| `DELETE /tenants/{tenant}/public-certificates/{id}` | Deletes a certificate; gateways fall back to their default certificate for its hosts. |  |
+
+## apis
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/apis/discovery` | Lists discovered API endpoints and learned request metadata across connected gateways (M11). |  |
+| `GET /tenants/{tenant}/apis/discovery/schema` | Exports discovered API endpoints and learned schemas as an OpenAPI 3.1.0 JSON document (M11). |  |
+
+## applications
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/applications` | Applications of the tenant. |  |
+| `POST /tenants/{tenant}/applications` | Creates an application from a starter or an imported manifest. | `ApplicationInput` |
+| `POST /tenants/{tenant}/applications/import` | Creates an application from a GitHub repository: reads its `opngw.yaml` and connects the repository for builds. | `SourceInput` |
+| `POST /tenants/{tenant}/applications/validate` | Checks a manifest without storing it. | `ManifestInput` |
+| `DELETE /tenants/{tenant}/applications/{id}` | Deletes an application. |  |
+| `GET /tenants/{tenant}/applications/{id}` | An application with its manifest. |  |
+| `PUT /tenants/{tenant}/applications/{id}` | Replaces the manifest; the name follows it. | `ManifestInput` |
+| `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first. |  |
+| `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the stored manifest to an environment. | `DeployInput` |
+| `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
+| `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the manifest and images of an earlier deployment again (rollback). |  |
+| `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
+| `GET /tenants/{tenant}/applications/{id}/logs` | Recent output of a component's running containers, read from the runner on request (logs are not stored by the control plane). Needs `config:deploy`: output may contain personal data. |  |
+| `POST /tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore` | Restores an environment's PostgreSQL resource to a point in time (ADR-0070): the request is recorded and the environment's latest deployment is rolled out again; the runner stops the instance, rebuilds its data from the backups, and the instance recovers to that time. Every change after it is lost. | `PostgresRestoreInput` |
+| `GET /tenants/{tenant}/applications/{id}/secrets` | Secrets of an application (names only). |  |
+| `DELETE /tenants/{tenant}/applications/{id}/secrets/{environment}/{name}` | Deletes a secret. |  |
+| `PUT /tenants/{tenant}/applications/{id}/secrets/{environment}/{name}` | Sets a secret value of one environment; containers that use it are replaced on the next deployment. | `SecretInput` |
+| `DELETE /tenants/{tenant}/applications/{id}/source` | Disconnects the repository. |  |
+| `GET /tenants/{tenant}/applications/{id}/source` | The repository an application is built from. |  |
+| `PUT /tenants/{tenant}/applications/{id}/source` | Connects (or changes) the repository an application is built from. | `SourceInput` |
+| `DELETE /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Removes a variable value (its default applies again). |  |
+| `PUT /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Sets a variable of one environment. | `VariableInput` |
+| `GET /tenants/{tenant}/github` | The tenant's GitHub connection. |  |
+| `POST /tenants/{tenant}/github/installations` | Binds an installation to the tenant, after GitHub confirms that the person who just installed it can access it (an installation id alone could be guessed). | `BindInput` |
+| `DELETE /tenants/{tenant}/github/installations/{id}` | Removes the binding (the app stays installed on GitHub). |  |
+| `GET /tenants/{tenant}/github/repositories` | Repositories of the tenant's installations (for the repository picker). |  |
+| `GET /tenants/{tenant}/managed-routes` | Routes of the tenant's live applications, as the gateway serves them. |  |
+
+## configuration
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/api-keys` | API keys of a tenant (without secrets). |  |
+| `POST /tenants/{tenant}/api-keys` | Creates an API key; it is active on all gateways immediately (no deployment needed). | `ApiKeyInput` |
+| `DELETE /tenants/{tenant}/api-keys/{id}` | Revokes an API key on all gateways immediately. |  |
+| `POST /tenants/{tenant}/api-keys/{id}/rotate` | Rotates an API key: issues a new key with the same scopes; the old one expires after the overlap. | `RotateInput` |
+| `GET /tenants/{tenant}/apis` | APIs of a tenant. |  |
+| `POST /tenants/{tenant}/apis` | Creates an API. | `ApiInput` |
+| `POST /tenants/{tenant}/apis/import` | Imports an OpenAPI document: API, version, validation schema and route (draft). Importing the same document again replaces the document and keeps the route. | `ImportInput` |
+| `DELETE /tenants/{tenant}/apis/{id}` | Deletes an API and its routes. |  |
+| `DELETE /tenants/{tenant}/apis/{id}/schema` | Removes the OpenAPI document of an API (draft). |  |
+| `PUT /tenants/{tenant}/apis/{id}/schema` | Sets the OpenAPI document of an API and its validation mode (draft; live after a deployment). | `ApiSchema` |
+| `GET /tenants/{tenant}/apis/{id}/usage` | Requests per version and caller over the last days, to plan the retirement of old versions. |  |
+| `POST /tenants/{tenant}/apis/{id}/versions` | Adds a version to an API. | `VersionInput` |
+| `DELETE /tenants/{tenant}/apis/{id}/versions/{name}` | Removes a version that no route uses. |  |
+| `PUT /tenants/{tenant}/apis/{id}/versions/{name}` | Changes the lifecycle of a version. | `VersionUpdate` |
+| `DELETE /tenants/{tenant}/apis/{id}/versions/{name}/schema` | Removes the OpenAPI document of a version; its routes use the API's document again (draft). |  |
+| `PUT /tenants/{tenant}/apis/{id}/versions/{name}/schema` | Sets the OpenAPI document of a version; its routes are validated against it instead of the API's document (draft). | `ApiSchema` |
+| `POST /tenants/{tenant}/cache/purge` | Purges cached responses of a tenant across all connected edge (L1) and gateway (L2) nodes. | `CachePurgeInput` |
+| `GET /tenants/{tenant}/changes` | Undeployed changes of the draft compared with the newest deployment. |  |
+| `POST /tenants/{tenant}/changes/discard` | Resets the draft (APIs, pools, routes) to the newest deployment. |  |
+| `GET /tenants/{tenant}/config` | The draft as a declarative document (names instead of ids, no secrets). |  |
+| `PUT /tenants/{tenant}/config` | Replaces the parts of the draft a declarative document describes; deploy afterwards. | `ConfigDocument` |
+| `GET /tenants/{tenant}/deployments` | Deployed revisions of a tenant, newest first. |  |
+| `POST /tenants/{tenant}/deployments` | Deploys the current draft (validated, conflict-checked against other tenants, signed, pushed). |  |
+| `POST /tenants/{tenant}/deployments/{revision}/rollback` | Deploys an earlier revision again (rollback); the draft stays unchanged. |  |
+| `GET /tenants/{tenant}/directories` | Directories of a tenant. |  |
+| `POST /tenants/{tenant}/directories` | Creates a directory (effective on all gateways immediately). | `DirectoryInput` |
+| `DELETE /tenants/{tenant}/directories/{id}` | Deletes an unused directory. |  |
+| `PUT /tenants/{tenant}/directories/{id}` | Replaces a directory. | `DirectoryInput` |
+| `GET /tenants/{tenant}/dns/zones` | Lists authoritative DNS zones (with records and public `DNSSEC` DS metadata) of a tenant. |  |
+| `POST /tenants/{tenant}/dns/zones` | Creates an authoritative DNS zone (optionally generating a `DNSSEC` `ECDSAP256SHA256` CSK) and publishes it to gateways/edges. | `CreateZoneInput` |
+| `DELETE /tenants/{tenant}/dns/zones/{id}` | Deletes an authoritative DNS zone and all its records, then republishes snapshots. |  |
+| `GET /tenants/{tenant}/dns/zones/{id}` | Gets a single authoritative DNS zone of a tenant. |  |
+| `POST /tenants/{tenant}/dns/zones/{id}/records` | Adds a DNS record set to an authoritative zone and republishes snapshots. | `DnsRecordInput` |
+| `DELETE /tenants/{tenant}/dns/zones/{id}/records/{record_id}` | Deletes a DNS record set from an authoritative zone and republishes snapshots. |  |
+| `PUT /tenants/{tenant}/dns/zones/{id}/records/{record_id}` | Updates an existing DNS record set in an authoritative zone and republishes snapshots. | `DnsRecordInput` |
+| `GET /tenants/{tenant}/pools` | Pools of a tenant. |  |
+| `POST /tenants/{tenant}/pools` | Creates a pool. | `PoolInput` |
+| `DELETE /tenants/{tenant}/pools/{id}` | Deletes an unused pool. |  |
+| `PUT /tenants/{tenant}/pools/{id}` | Replaces a pool. | `PoolInput` |
+| `GET /tenants/{tenant}/portal` | Reads the self-hosted developer portal configuration of a tenant. |  |
+| `PUT /tenants/{tenant}/portal` | Updates the self-hosted developer portal configuration of a tenant. | `PortalInput` |
+| `GET /tenants/{tenant}/portal/apis/{id}/openapi.json` | Returns an API's (or version's) `OpenAPI` JSON specification from the developer portal. |  |
+| `GET /tenants/{tenant}/portal/catalog` | Returns the developer portal API catalog for authenticated tenant members. |  |
+| `GET /tenants/{tenant}/portal/keys` | Lists the caller's own self-service API keys in this tenant. |  |
+| `POST /tenants/{tenant}/portal/keys` | Creates a scoped self-service API key owned by the signed-in developer. | `PortalKeyInput` |
+| `DELETE /tenants/{tenant}/portal/keys/{id}` | Revokes one of the caller's own self-service API keys. |  |
+| `GET /tenants/{tenant}/rollout` | Which nodes run the tenant's newest revision. |  |
+| `GET /tenants/{tenant}/routes` | Routes of a tenant (draft). |  |
+| `POST /tenants/{tenant}/routes` | Creates a route. | `RouteInput` |
+| `DELETE /tenants/{tenant}/routes/{id}` | Deletes a route. |  |
+| `PUT /tenants/{tenant}/routes/{id}` | Replaces a route. | `RouteInput` |
+| `PUT /tenants/{tenant}/routes/{id}/crs` | Sets or clears the anomaly scoring rules of a draft route. |  |
+
+## databases
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/databases` | The tenant's databases. |  |
+| `POST /tenants/{tenant}/databases` | Creates a database. | `DatabaseInput` |
+| `DELETE /tenants/{tenant}/databases/{id}` | Removes a database; database nodes delete its file. |  |
+| `GET /tenants/{tenant}/databases/{id}` | One database. |  |
+| `POST /tenants/{tenant}/databases/{id}/restore` | Restores a database to a point in time from its backups; the database node applies it within seconds. Every change after that time is lost (it stays in older backups for a while). | `RestoreInput` |
+| `GET /tenants/{tenant}/databases/{id}/tokens` | The tokens of a database (without secrets). |  |
+| `POST /tenants/{tenant}/databases/{id}/tokens` | Creates a token; the response holds the secret, which is not shown again. | `TokenInput` |
+| `DELETE /tenants/{tenant}/databases/{id}/tokens/{token}` | Revokes a token. |  |
+
+## firewall
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/firewall/lists` | Named lists of a tenant (draft). |  |
+| `POST /tenants/{tenant}/firewall/lists` | Adds a list to the draft. | `ListInput` |
+| `DELETE /tenants/{tenant}/firewall/lists/{id}` | Deletes a list; rejected while a rule uses it. |  |
+| `PUT /tenants/{tenant}/firewall/lists/{id}` | Replaces a list; rejected if a rule would no longer compile (e.g. after renaming). | `ListInput` |
+| `GET /tenants/{tenant}/firewall/rules` | Firewall rules of a tenant (draft), in order. |  |
+| `POST /tenants/{tenant}/firewall/rules` | Adds a rule to the draft (checked against the field schema and the tenant's lists). | `RuleInput` |
+| `DELETE /tenants/{tenant}/firewall/rules/{id}` | Deletes a rule from the draft. |  |
+| `PUT /tenants/{tenant}/firewall/rules/{id}` | Replaces a rule. | `RuleInput` |
+| `POST /tenants/{tenant}/firewall/simulate` | Simulates draft or candidate firewall, managed WAF and route CRS rules against sampled traffic without activating them (M11, PLAN §5.8). | `SimulateInput` |
+| `GET /tenants/{tenant}/firewall/waf` | Managed ruleset settings (draft); without settings the tenant runs in monitor mode. |  |
+| `PUT /tenants/{tenant}/firewall/waf` | Replaces the managed ruleset settings (draft). | `WafInput` |
+| `GET /tenants/{tenant}/security-events` | Security events of a tenant, newest first (kept as the tenant's retention says, ADR-0038). For a tenant pinned to a data region they come from its gateways (ADR-0042). |  |
+| `GET /tenants/{tenant}/security/scripts` | Lists observed client-side scripts and browser CSP violation reports across gateways (M11). |  |
+
+## logs
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `DELETE /tenants/{tenant}/credentials/{credential}/data` | Erases the traffic records, usage and quota counters of one API key or OAuth client (tenant admins, e.g. on request of the person the key belongs to). The traffic log filtered by the credential is the matching export. |  |
+| `GET /tenants/{tenant}/live` | Requests per second, error rates and latency of the tenant, overall, per route and per node. |  |
+| `GET /tenants/{tenant}/live/ws` | The same as a WebSocket: a JSON snapshot every two seconds (closed after an hour). |  |
+| `GET /tenants/{tenant}/log-exports` | Log export destinations with their status. |  |
+| `POST /tenants/{tenant}/log-exports` | Adds a destination; it receives records from now on. | `ExportInput` |
+| `DELETE /tenants/{tenant}/log-exports/{id}` | Removes a destination. |  |
+| `PUT /tenants/{tenant}/log-exports/{id}` | Renames a destination, changes its streams or switches it on or off. | `ExportUpdate` |
+| `GET /tenants/{tenant}/retention` | Retention periods of the tenant (readable with the configuration or the audit permission). |  |
+| `PUT /tenants/{tenant}/retention` | Sets the retention periods (tenant admins: shortening them deletes data at the next hourly run, so editors and tokens cannot). | `Retention` |
+| `GET /tenants/{tenant}/traffic` | Traffic log of a tenant, newest first. Readable with the configuration or the audit permission. For a tenant pinned to a data region the records come from its gateways (`x-opngw-partial` counts gateways that did not answer; page with `before_at`). |  |
+| `GET /tenants/{tenant}/usage` | Tenant-wide API usage metering summary and quota utilization. |  |
+| `GET /tenants/{tenant}/usage/export` | Exports granular daily tenant usage for billing (`format=csv` or `format=json`). |  |
+
+## organizations
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/audit` | Audit log of a tenant. |  |
+| `GET /tenants/{tenant}/audit/export` | Export of a tenant's audit records with their hashes (JSON Lines). |  |
+| `POST /tenants/{tenant}/export` | Exports the tenant: an archive encrypted with the passphrase (`application/octet-stream`). | `TenantExportInput` |
+
+## pki
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/certificates` | Certificates of a tenant. |  |
+| `POST /tenants/{tenant}/certificates` | Issues a certificate from the tenant mTLS CA (for targets or API consumers). | `CertificateRequest` |
+| `GET /tenants/{tenant}/certificates/{serial}/pem` | Certificate with intermediate as PEM bundle (no private key). |  |
+| `POST /tenants/{tenant}/certificates/{serial}/revoke` | Revokes a certificate; it appears in the next CRL. |  |
+
+## storage
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/storage/buckets` | The tenant's buckets. |  |
+| `POST /tenants/{tenant}/storage/buckets` | Creates a bucket. | `BucketInput` |
+| `DELETE /tenants/{tenant}/storage/buckets/{name}` | Removes a bucket; storage nodes delete its objects. |  |
+| `GET /tenants/{tenant}/storage/keys` | The tenant's access keys (without secrets). |  |
+| `POST /tenants/{tenant}/storage/keys` | Creates an access key; the response holds the secret, which is not shown again. | `KeyInput` |
+| `DELETE /tenants/{tenant}/storage/keys/{id}` | Revokes an access key. |  |
+
+## user directories
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/realms` | User directories of a tenant. |  |
+| `POST /tenants/{tenant}/realms` | Creates a user directory. | `RealmInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}` | Deletes a user directory with all its people and applications. |  |
+| `GET /tenants/{tenant}/realms/{realm}` | A user directory. |  |
+| `PUT /tenants/{tenant}/realms/{realm}` | Changes a user directory (everything but the domain). | `RealmInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/assets/{owner}/{kind}` | Removes a picture. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/assets/{owner}/{kind}` | Uploads a picture (PNG, JPEG, WebP or ICO, at most 512 KiB). `owner` is the id of the directory or of one of its applications, `kind` one of `logo`, `logo_dark`, `background`, `favicon`. |  |
+| `GET /tenants/{tenant}/realms/{realm}/attributes` | Lists the custom profile fields of this directory. |  |
+| `DELETE /tenants/{tenant}/realms/{realm}/attributes/{key}` | Deletes a profile field and its values. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/attributes/{key}` | Defines a profile field or changes its label. | `AttributeInput` |
+| `PUT /tenants/{tenant}/realms/{realm}/branding` | Changes the look of the sign-in pages. | `Branding` |
+| `GET /tenants/{tenant}/realms/{realm}/clients` | Applications of a user directory. |  |
+| `POST /tenants/{tenant}/realms/{realm}/clients` | Registers an application; the secret is returned once. | `ClientInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/clients/{client}` | Deletes an application; its refresh tokens end. |  |
+| `GET /tenants/{tenant}/realms/{realm}/clients/{client}` | An application. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/clients/{client}` | Changes an application (everything but its kind). | `ClientInput` |
+| `PUT /tenants/{tenant}/realms/{realm}/clients/{client}/branding` | Changes the look of the sign-in pages for one application. | `Branding` |
+| `POST /tenants/{tenant}/realms/{realm}/clients/{client}/secret` | Replaces the secret of an application at once. |  |
+| `GET /tenants/{tenant}/realms/{realm}/groups` | Names of the groups in a directory. |  |
+| `POST /tenants/{tenant}/realms/{realm}/groups` | Creates an empty group. | `GroupInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/groups/{group}` | Deletes a group and its memberships. |  |
+| `GET /tenants/{tenant}/realms/{realm}/invitations` | Open invitations. |  |
+| `POST /tenants/{tenant}/realms/{realm}/invitations` | Invites a person; an earlier invitation to the address ends. | `InviteInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/invitations/{email}` | Withdraws an invitation. |  |
+| `GET /tenants/{tenant}/realms/{realm}/organizations` | Organizations. |  |
+| `POST /tenants/{tenant}/realms/{realm}/organizations` | Creates an organization. | `OrganizationInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}` | Deletes an organization with its memberships; the people stay. |  |
+| `GET /tenants/{tenant}/realms/{realm}/organizations/{org}` | An organization. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/organizations/{org}` | Changes, disables or enables an organization. | `OrganizationInput` |
+| `GET /tenants/{tenant}/realms/{realm}/organizations/{org}/members` | Members of an organization. People are invited with `invitations` (`organization_id`). |  |
+| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/members/{user}` | Removes a person from an organization; tokens for it cannot be refreshed. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/organizations/{org}/members/{user}` | Adds a person to an organization or replaces the roles in it. | `RoleIds` |
+| `GET /tenants/{tenant}/realms/{realm}/providers` | Lists this directory's upstream OIDC providers. |  |
+| `POST /tenants/{tenant}/realms/{realm}/providers` | Registers an upstream OIDC provider and seals its client secret. | `ProviderInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/providers/{provider}` | Removes a provider from the sign-in page and ends its users' federated sessions. |  |
+| `GET /tenants/{tenant}/realms/{realm}/roles` | Roles, by name. |  |
+| `POST /tenants/{tenant}/realms/{realm}/roles` | Creates a role. | `RoleInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/roles/{role}` | Deletes a role; nobody has it any more. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/roles/{role}` | Changes a role (not where it is given); counts from the next token on. | `RoleInput` |
+| `POST /tenants/{tenant}/realms/{realm}/rotate-key` | Replaces the signing key; the old one stays published until its tokens have expired. |  |
+| `GET /tenants/{tenant}/realms/{realm}/users` | People of a user directory. |  |
+| `DELETE /tenants/{tenant}/realms/{realm}/users/{user}` | Deletes a person with everything of them (cannot be undone). |  |
+| `GET /tenants/{tenant}/realms/{realm}/users/{user}` | A person. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/users/{user}` | Changes a person, disables or enables the account. | `UserUpdate` |
+| `GET /tenants/{tenant}/realms/{realm}/users/{user}/attributes` | Reads the custom profile values of a person. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/users/{user}/attributes` | Replaces the custom profile values of a person. Omit a key to clear it. |  |
+| `GET /tenants/{tenant}/realms/{realm}/users/{user}/export` | Everything stored about a person (GDPR Art. 15 and 20). |  |
+| `GET /tenants/{tenant}/realms/{realm}/users/{user}/groups` | Names of the person's groups. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/users/{user}/groups` | Replaces the person's group membership. | `GroupsInput` |
+| `GET /tenants/{tenant}/realms/{realm}/users/{user}/providers` | Lists external identities linked to a person. |  |
+| `DELETE /tenants/{tenant}/realms/{realm}/users/{user}/providers/{provider}` | Unlinks an external identity. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/users/{user}/providers/{provider}` | Associ­ates an upstream subject without guessing from an e-mail address. | `LinkInput` |
+| `POST /tenants/{tenant}/realms/{realm}/users/{user}/recovery` | Creates a link with which a person sets a new password or passkey. | `RecoveryInput` |
+| `GET /tenants/{tenant}/realms/{realm}/users/{user}/roles` | Roles a person has everywhere in the directory. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/users/{user}/roles` | Replaces them (roles of the kind `directory`). | `RoleIds` |
+| `POST /tenants/{tenant}/realms/{realm}/users/{user}/sign-out` | Ends all sessions and refresh tokens of a person. |  |
+| `DELETE /tenants/{tenant}/realms/{realm}/users/{user}/totp` | Removes the second factor of a person who lost it. |  |
+| `POST /tenants/{tenant}/realms/{realm}/verify-domain` | Looks for the TXT record of the domain; from then on the sign-in pages are reachable. |  |
+
+# Request bodies
+
+Fields marked * are required.
+
+## ApiInput
+
+- `name`*: Name, unique within the tenant.
+
+## ApiKeyInput
+
+- `expires_in_days`: Lifetime in days; empty = no expiry.
+- `name`*: Label, e.g. the consuming application.
+- `scopes`: Granted scopes.
+
+## ApiSchema
+
+- `document`*: The OpenAPI 3.x document (JSON).
+- `mode`*: `off`, `monitor` (violations are security events) or `block` (400).
+
+## ApplicationInput
+
+- `manifest`: `opngw.yaml` to import; authoritative when present.
+- `starter`
+
+## AttributeInput
+
+- `kind`*
+- `label`*
+
+## BindInput
+
+- `code`*: OAuth code of the installing person (the app asks for it during installation).
+- `installation_id`*
+
+## Branding
+
+- `background`: Color of the page behind the card, `#rrggbb`.
+- `background_dark`: The same in dark mode.
+- `layout`
+- `links`: Links below the card.
+- `primary`: Color of buttons and links, `#rrggbb`.
+- `primary_dark`: The same in dark mode.
+- `radius`: Corner radius in pixels (0–32).
+- `texts`: Texts per language.
+- `theme`
+- `title`: Name shown instead of the realm's or application's name.
+
+## BucketInput
+
+- `name`*: 3–63 lowercase letters, digits and hyphens, beginning and ending with a letter or digit; unique in the installation.
+
+## CachePurgeInput
+
+- `all`: Purge every cached entry belonging to this tenant.
+- `host`: Optional host filter (without port).
+- `paths`: Exact paths (`/catalog/1`) or prefix wildcards (`/catalog/*`) to purge (at most 100).
+- `tags`: Cache tags (`Cache-Tag` / `Surrogate-Key` values) to purge (at most 50).
+
+## CertificateRequest
+
+- `common_name`*: Common name.
+- `csr`: PKCS#10 request (PEM); if absent, a key pair is generated and returned once.
+- `key_algorithm`: Algorithm of a generated key (default `ecdsa_p256`).
+- `names`: DNS names or IP addresses.
+- `pkcs12_password`: If set, also return the generated key and chain as PKCS#12 with this password.
+- `profile`*: `server` (targets) or `client` (consumers).
+- `validity_days`: Validity in days (default 90, at most 397).
+
+## ClientInput
+
+- `home_url`: Address of the application (for links back).
+- `kind`*: Kind; cannot be changed later.
+- `logout_uris`: Where people may be sent after signing out (exact).
+- `name`*: Name, shown on the sign-in pages.
+- `organizations`: Whether tokens are for an organization of the person.
+- `redirect_uris`: Where codes may be sent (exact).
+- `scopes`: API scopes it may ask for.
+
+## ConfigDocument
+
+- `apis`: APIs with their versions and OpenAPI documents.
+- `format`*: Format version: `1`.
+- `lists`: Named lists for rule expressions.
+- `pools`: Target pools.
+- `routes`: Routes.
+- `rules`: Custom firewall rules in order.
+- `waf`
+
+## CreateZoneInput
+
+- `dnssec`: Enable live `DNSSEC` signing (`ECDSAP256SHA256`, generates CSK and `DS` record).
+- `name`*: Zone apex domain (e.g. `example.com`).
+- `soa_mname`: Primary nameserver FQDN in SOA (defaults to `ns1.<zone>`).
+- `soa_rname`: Responsible mailbox in SOA DNS format (defaults to `hostmaster.<zone>`).
+- `ttl`: Default zone & SOA TTL in seconds (30–86400, default 300).
+
+## DatabaseInput
+
+- `max_bytes`: Size limit in bytes (default 1 GiB, at most 10 GiB).
+- `name`*: 1–63 lowercase letters, digits and hyphens; unique in the tenant.
+
+## DeployInput
+
+- `environment`*: Environment from the manifest, e.g. `production`.
+- `images`: Image per component, pinned by digest (`registry/name@sha256:…`); required for components built from source, optional for those with an `image`.
+
+## DeploymentDnsApplyRequest
+
+- `allow_deletes`: Must be explicitly `true` to remove opngw-owned records omitted from this revision. When `false` (default), planned `delete` entries are reported as `skipped`.
+
+## DeploymentDnsPlanRequest
+
+- `dns_provider_id`*
+- `records`*
+
+## DirectoryInput
+
+- `algorithms`: Accepted algorithms (default RS256, ES256, EdDSA).
+- `audiences`*: Accepted audiences (at least one).
+- `introspection`
+- `issuer`*: Expected `iss` claim.
+- `jwks_uri`*: HTTPS URL of the JWKS.
+- `name`*: Name, unique within the tenant.
+
+## DnsProviderRequest
+
+- `kind`*: `cloudflare` or `webhook`.
+- `name`*: Name, unique in the tenant.
+- `propagation_seconds`: Seconds to wait for propagation before validation (default 30, at most 600).
+- `secret`: Cloudflare API token or webhook bearer token (optional for webhooks).
+- `url`: Webhook base URL (must start with a prefix allowed in `[acme] dns_webhooks`).
+
+## DnsRecordInput
+
+- `health_pool`: Optional pool name/id (or `"@gateways"`) for live health-based `A`/`AAAA` filtering.
+- `name`*: Owner name relative to the zone (`"@"` for apex, `"api"`, `"*.app"`).
+- `rtype`*: Record type (`A`, `AAAA`, `CNAME`, `TXT`, `MX`, `NS`, `SRV`, `CAA`).
+- `ttl`: Record TTL in seconds (30–86400, default 300).
+- `values`*: One or more record values in presentation format.
+
+## DnsRecordPreviewRequest
+
+- `content`*: IPv4, IPv6, or a fully qualified CNAME target.
+- `kind`*: `A`, `AAAA`, or `CNAME`. Mail records are deliberately excluded.
+- `name`*: Must be the exact host of a tenant route.
+
+## EabKeyRequest
+
+- `name`*: Display name (e.g. the target or team).
+
+## ExportInput
+
+- `endpoint`*: `https://…` (webhook, OTLP) or `tls://host:port` (syslog).
+- `kind`*: `webhook`, `syslog` or `otlp`.
+- `name`*: Label.
+- `streams`*: `traffic`, `security_events`, `audit` (at least one).
+- `token`: OTLP only: bearer token for the collector (stored sealed).
+
+## ExportUpdate
+
+- `enabled`: Switch sending on or off.
+- `name`: Label.
+- `streams`: Exported streams.
+
+## GroupInput
+
+- `name`*
+
+## GroupsInput
+
+- `groups`*
+
+## ImportInput
+
+- `access`*: Who may call the route (as for routes).
+- `api_id`: API to import into; absent = the API named `name` (created if missing).
+- `document`*: The OpenAPI 3.x document (JSON).
+- `dry_run`: Only report what would change.
+- `host`: Host of the route; absent = the host of the first server URL, empty = any host.
+- `mode`: Validation mode: `monitor` (default), `block` or `off`.
+- `name`: Name of the API; absent = `info.title` of the document.
+- `pool_id`*: Target pool of the route.
+- `status`: State of the version (default `draft` for a new version, unchanged for an existing one).
+- `version`: Version the document describes (created if missing); absent = the API itself.
+
+## InviteInput
+
+- `client_id`: Application the person goes to afterwards.
+- `email`*: Address.
+- `language`: Language of the mail: `en` (default) or `de`.
+- `mail`: `false`: no mail, the link is passed on by hand.
+- `organization_id`: Organization the person becomes a member of; people with an account can be invited too.
+- `roles`: Roles in it.
+
+## KeyInput
+
+- `buckets`: Bucket names; empty: every bucket of the tenant, including later ones.
+- `name`*: 1–100 characters.
+- `write`
+
+## LinkInput
+
+- `subject`*
+
+## ListInput
+
+- `items`*: Items, e.g. IP addresses and networks.
+- `name`*: Name (`a-z`, `0-9`, `_`).
+
+## ManagedDnsReconcileRequest
+
+- `abort_on_drift`: When `true` (default), any externally modified, unmarked, zone-mismatched, or missing owned record aborts reconciliation before any provider mutation occurs.
+- `allow_deletes`: Must be explicitly `true` to delete orphaned opngw-owned records no longer declared by the latest deployed revision. Defaults to `false`.
+
+## ManifestInput
+
+- `manifest`*: `opngw.yaml` text.
+
+## OrganizationInput
+
+- `disabled`: Whether tokens for it are refused.
+- `name`*: Name, unique in the directory.
+
+## PoolInput
+
+- `circuit_breaker`: Circuit breaker, e.g. `{"consecutive_failures": 5, "open_ms": 30000}`; absent = off.
+- `health_check`: Active health check (fields default as in the gateway configuration).
+- `name`*: Name, unique within the tenant.
+- `protocol`: `http1` (default) or `http2`: HTTP/2 to the targets, for gRPC (h2c without `tls`).
+- `slow_start_ms`: Slow start in ms (1000–600000) for targets returning to rotation; absent = off.
+- `targets`*: Target addresses `host:port` (plain HTTP/1.1 until M4).
+- `tls`: Connect to the targets with mTLS (target certificates from the tenant CA).
+
+## PortalInput
+
+- `allowed_scopes`: Scopes developers may request on self-service API keys.
+- `default_key_ttl_days`: Lifetime in days for self-service API keys (1–365, default 90).
+- `description`: Short description shown on the landing page (at most 500 characters).
+- `enabled`*: Whether the developer portal is active.
+- `max_keys_per_user`: Maximum active self-service keys per developer user (1–50, default 5).
+- `public_docs`: Allow unauthenticated read-only access at `/portal/{tenant}`.
+- `self_service_keys`: Allow authenticated tenant members to mint and revoke their own scoped API keys.
+- `title`: Portal heading shown to developers (at most 120 characters).
+
+## PortalKeyInput
+
+- `name`*: Key label (1–100 characters).
+- `scopes`*: Requested scopes (non-empty subset of `portal.allowed_scopes`).
+
+## PostgresRestoreInput
+
+- `at`*: RFC 3339; within the last seven days (the backups kept).
+
+## ProviderInput
+
+- `credentials_secret_id`: Reference to a write-only platform secret (required for remote cloud/hypervisor providers; optional for a local Docker Unix socket).
+- `kind`*
+- `name`*
+- `settings`*
+
+## PublicCertificateRequest
+
+- `challenge`: `http-01` (default), `tls-alpn-01` or `dns-01`.
+- `dns_provider_id`: DNS provider of the tenant (required for `dns-01`).
+- `hosts`*: DNS names; each must be the host of one of the tenant's routes. `*.example.com` (DNS-01 only) needs a route host directly below `example.com` or the route host `*.example.com`.
+
+## RealmInput
+
+- `audience`: `aud` of access tokens (default: derived from the id).
+- `domain`: Host of the sign-in pages, e.g. `id.example.com`; cannot be changed later (it is the issuer).
+- `name`*: Name, unique in the tenant (also among its token issuers).
+- `passwords`: Whether passwords are offered next to passkeys.
+- `require_mfa`: Whether applications require MFA. An update that omits it keeps the current policy.
+- `sign_up`: Whether people can create accounts themselves.
+
+## RecoveryInput
+
+- `language`: `en` (default) or `de`.
+- `show`: `true`: no mail, the link is passed on by hand.
+
+## RestoreInput
+
+- `at`*: RFC 3339; within the last seven days (the backups kept).
+
+## Retention
+
+- `security_event_days`*: Security events: 1–365 days (default 90).
+- `traffic_days`*: Traffic log: 1–90 days (default 14).
+- `usage_days`*: Requests per API version: 30–400 days (default 90).
+
+## RoleIds
+
+- `roles`*: Ids.
+
+## RoleInput
+
+- `description`: What it is for.
+- `kind`*: Where it is given; cannot be changed later.
+- `manage_members`: Whether it lets members manage their organization.
+- `name`*: Name, as in tokens: lower-case letters, digits, `-`, `_`.
+- `permissions`: Permissions.
+
+## RotateInput
+
+- `overlap_hours`: Hours the old key keeps working (default 24, 0 = revoke immediately).
+
+## RouteInput
+
+- `access`*: Who may call the route: `{"public": true}`, `{"api_key": {"scopes": []}}` and/or `{"oauth": {"directory": "<directory id>", "scopes": []}}`. Routes are denied by default.
+- `api_id`*: API of the route.
+- `cache`: Tenant-isolated response caching: `{"default_ttl_seconds": 60, "tiered": true}`.
+- `cors`: CORS, e.g. `{"origins": ["https://app.example.com"], "credentials": true}`.
+- `host`: Exact (`api.example.com`) or wildcard (`*.example.com`) host; empty = any host.
+- `max_body_bytes`: Largest request body in bytes (1 byte – 1 GiB, capped by each node's own limit); absent = the node's limit.
+- `pool_id`*: Target pool.
+- `prefix`*: Path prefix, e.g. `/users`.
+- `quotas`: Quotas, e.g. `[{"key": "credential", "requests": 10000, "period": "month"}]`.
+- `rate_limits`: Rate limits, e.g. `[{"key": "ip", "requests": 100, "window_seconds": 60}]`; keys `ip`, `credential`, `route`.
+- `retries`: Retries, e.g. `{"attempts": 2, "per_try_timeout_ms": 1000, "on": [502, 503, 504]}`; only requests without a body are retried.
+- `rewrite`: Rewrites, e.g. `{"prefix": "/v1", "request_headers": {"set": {"x-tenant": "acme"}}, "response_headers": {"remove": ["server"]}}`.
+- `strip_prefix`: Remove the prefix before forwarding.
+- `timeout_ms`: Time to the response head in ms (1–300000), all attempts included; absent = the node's request timeout.
+- `version`: Version of the API the route belongs to (its name); absent = unversioned.
+- `waiting_room`: Waiting room for traffic peaks: `{"max_active_users": 500, "new_users_per_minute": 100}`.
+- `wasm_plugins`: `proxy-wasm` plugins executed on request/response headers (M13).
+- `websockets`: Forward WebSocket upgrades; with CORS only allowed origins may connect.
+
+## RuleInput
+
+- `action`*: What happens on a match.
+- `description`: Shown in security events.
+- `enabled`: Disabled rules are not deployed.
+- `expression`*: Condition (ADR-0019).
+- `position`: Order (lower first); new rules go last when omitted.
+
+## SecretInput
+
+- `value`*: Up to 64 KiB of text.
+
+## SimulateInput
+
+- `compare_with_deployed`: Compare candidate results with the tenant's currently deployed configuration (default true).
+- `crs`: Candidate route CRS policy: omit to inherit the draft route's CRS, send `null` to simulate removing CRS, or send an object to test a candidate CRS configuration.
+- `limit`: Maximum number of live samples to fetch from gateways (default 100, max 500).
+- `lists`: Candidate named lists; omitted inherits the tenant's draft lists.
+- `route_id`: Optional route to focus on: inherits its draft/deployed CRS policy and filters live gateway samples to this route's `host/prefix`.
+- `rules`: Candidate custom rules; omitted inherits the tenant's enabled draft rules.
+- `samples`: Optional caller-supplied samples (max 1000). When omitted, sanitized samples are fetched live from connected gateways (respecting tenant region pinning).
+- `waf`
+
+## SourceInput
+
+- `auto_deploy`: Deploy on every push to the branch (only with an installation).
+- `branch`
+- `installation_id`: Read the repository through this GitHub installation of the tenant (instead of a token).
+- `path`
+- `repository`*: HTTPS URL, e.g. `https://github.com/acme/shop`.
+- `token`: Token for a private repository: absent keeps the stored one, empty removes it.
+
+## TenantExportInput
+
+- `passphrase`*: At least 12 characters; needed again for the import.
+
+## TokenInput
+
+- `name`*: 1–100 characters.
+
+## UserUpdate
+
+- `disabled`*: A disabled account cannot sign in; its sessions and tokens end.
+- `display_name`*: Name.
+
+## VariableInput
+
+- `value`*
+
+## VersionInput
+
+- `name`*: Name: 1–32 characters `a-z`, `0-9`, `.`, `-` (e.g. `2`, `2024-06`).
+- `status`: Initial state (default `draft`).
+
+## VersionUpdate
+
+- `link`: Migration documentation (https URL), sent as `Link`.
+- `status`*: New state; `stable` deprecates the previous stable version.
+- `sunset_at`: Planned end (RFC 3339), sent as `Sunset` while deprecated.
+
+## WafInput
+
+- `ddos`: Adaptive L7 `DDoS` protection: `{"mode": "mitigate", "sensitivity": 3, "trigger_requests": 50, "client_burst_limit": 20, "action": "challenge"}`.
+- `disabled`: Disabled categories.
+- `exceptions`: Ignored findings.
+- `leaked_credentials`: Leaked-credential checks: `{"mode": "flag", "paths": ["/login"], "fields": ["password"]}`.
+- `mode`*: `off`, `monitor` or `block`.
+- `response`: Response inspection: `{"mode": "mask", "disabled": [], "max_body_bytes": 262144, "mask": "[REDACTED]"}`.
+- `script_monitoring`: Client-side script monitoring: `{"mode": "report_only", "allowed_sources": ["self"]}`.
+- `sequences`: Multi-step abuse sequence detection rules.
+- `spam`: Spam heuristics: `{"enabled": true, "honeypots": ["website"], "duplicates": 3, "bursts": 10}`.

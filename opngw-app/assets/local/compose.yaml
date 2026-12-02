@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Björn Benouarets
+# SPDX-License-Identifier: MIT
+# Gateway for local development; run `sh opngw-local/setup.sh docker` first.
+# Files in .opngw/ belong to you, so the container runs with your ids (default: 1000).
+services:
+  gateway:
+    image: ${OPNGW_REGISTRY:-opngw}/gateway:${OPNGW_TAG:-dev}
+    command: ["--config", "/opngw/gateway.toml", "--pretty"]
+    user: "${OPNGW_UID:-1000}:${OPNGW_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["../.opngw:/opngw:ro"]
+    ports: ["127.0.0.1:8443:8443"]
