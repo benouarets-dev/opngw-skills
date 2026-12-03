@@ -19,17 +19,21 @@ the job.
 
 ## Command line tool
 
-Released on its own ([opngw-cli](https://github.com/benouarets-dev/opngw-cli)); both ways also
-link `docker-credential-opngw` (for `opngw registry setup`):
+Released on its own ([opngw-cli](https://github.com/benouarets-dev/opngw-cli)). Every
+installation serves the install script at `/cli/install` of its tenant console, with that console
+filled in; it also links `docker-credential-opngw` (for `opngw registry setup`):
 
 ```sh
-brew install benouarets-dev/tap/opngw          # macOS, Linux
-curl -fsSL https://opngw.com/install | sh      # macOS, Linux; checks the SHA-256
+curl -fsSL https://<console>/cli/install | sh   # macOS, Linux; checks the SHA-256
 opngw --version
+opngw login                                     # the console the script stored
 ```
 
-The script installs to `/usr/local/bin` if writable, else `~/.local/bin`; `OPNGW_INSTALL_DIR` and
-`OPNGW_VERSION` override. Windows: the `.zip` of the release (PowerShell steps in the opngw-cli
+Without an installation at hand:
+`curl -fsSL https://raw.githubusercontent.com/benouarets-dev/opngw-cli/main/install.sh | sh`, then
+`opngw login --server https://<console>`. The script stores the console in `config.json` only when
+there is none yet. It installs to `/usr/local/bin` if writable, else `~/.local/bin`;
+`OPNGW_INSTALL_DIR`, `OPNGW_VERSION` and `OPNGW_SERVER` override. Windows: the `.zip` of the release (PowerShell steps in the opngw-cli
 README). From source: `cargo install --locked --git https://github.com/benouarets-dev/opngw-cli`.
 
 ## Gateway
