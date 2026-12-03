@@ -147,11 +147,10 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/databases/{id}/tokens` | Creates a token; the response holds the secret, which is not shown again. | `TokenInput` |
 | `DELETE /tenants/{tenant}/databases/{id}/tokens/{token}` | Revokes a token. |  |
 | `GET /tenants/{tenant}/postgres` | The tenant's managed PostgreSQL instances: its standalone databases (first) and one per environment and PostgreSQL resource of its applications. `q` matches the application, environment, resource or database name. |  |
-| `POST /tenants/{tenant}/postgres` | Creates a standalone PostgreSQL database: it is placed on the runner with the fewest workloads right away and reachable through the gateways' PostgreSQL listener once it runs (`endpoint.host`, TLS only). Backups, point-in-time restore, export and import work as for application databases. | `PostgresCreateInput` |
-| `DELETE /tenants/{tenant}/postgres/{instance}` | Removes a standalone database: its runner stops it. The body confirms with its name. Backups stay for their seven days; the data volume stays on the runner. | `PostgresDeleteInput` |
+| `POST /tenants/{tenant}/postgres` | Creates a standalone PostgreSQL database: it is placed on the runner with the fewest workloads right away. Applications reach it through a binding (ADR-0083); it has no public address. Backups, point-in-time restore, export and import work as for application databases. | `PostgresCreateInput` |
+| `DELETE /tenants/{tenant}/postgres/{instance}` | Removes a standalone database: its runner stops it. The body confirms with its name. Backups stay for their seven days; the data volume stays on the runner. A database that an environment binds cannot be removed (`409 in_use`). | `PostgresDeleteInput` |
 | `GET /tenants/{tenant}/postgres/{instance}` | One instance. |  |
-| `PATCH /tenants/{tenant}/postgres/{instance}` | Changes the networks allowed to reach a standalone database. | `PostgresUpdateInput` |
-| `POST /tenants/{tenant}/postgres/{instance}/connection` | The host, roles and passwords of a standalone database, with `sslmode=verify-full` URLs. Audited; needs `config:deploy`. |  |
+| `POST /tenants/{tenant}/postgres/{instance}/connection` | The database, roles and passwords of a standalone database. Audited; needs `config:deploy`. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/exports` | Exports the database in `pg_dump`'s custom format without interrupting it. The export runs on the instance's runner; poll the job and download the file within seven days. Gives all data away, so it needs `config:deploy` like a restore. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/exports/{job}/download` | Downloads a finished export (`application/octet-stream`, `pg_restore` reads it), named `<application>-<environment>-<resource>-<time>.dump`. Audited. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/imports` | Replaces the database with a dump: the body is the file, raw (`application/octet-stream`, at most 10 GiB), either `pg_dump -Fc` (custom format) or plain SQL. It is stored first; the import then runs on the instance's runner as the owner role into a new database that replaces the old one only if it succeeded. The state before stays reachable through a point-in-time restore. |  |
@@ -536,7 +535,7 @@ Fields marked * are required.
 
 ## PostgresCreateInput
 
-- `allow`: Client networks (CIDR) allowed through the gateway; empty or missing: any.
+- `allow`: Ignored: standalone databases have no public endpoint anymore (ADR-0083).
 - `grants`: `default` (the application role may use everything the owner creates) or `explicit`.
 - `name`*: 1–40 lowercase letters, digits and `-`, starting with a letter; unique in the tenant. The database is named after it (`-` becomes `_`), the roles `<name>_owner` and `<name>_app`.
 - `owner`: `default` or `bypass-rls` (the owner bypasses row-level security).
@@ -553,10 +552,6 @@ Fields marked * are required.
 ## PostgresStandaloneRestoreInput
 
 - `at`*: RFC 3339; within the last seven days (the backups kept).
-
-## PostgresUpdateInput
-
-- `allow`*: Client networks (CIDR) allowed through the gateway; empty: any.
 
 ## ProviderInput
 

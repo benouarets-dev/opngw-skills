@@ -259,8 +259,10 @@ database_endpoint = "https://db.example.com"
 backup_endpoint = "http://storage:9000"    # database backups; none without it
 storage_quota_bytes = 107374182400         # per tenant in buckets; no limit without it
 postgres_images = { "18" = "docker.io/library/postgres:18-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000" }
-postgres_domain = "pg.example.com"         # standalone databases: <name>.<tenant>.<org>.pg.example.com
-postgres_port = 5432                       # the gateways' postgres_address port, as clients use it
+[hosting.bindings]                # data services only inside the installation (ADR-0083)
+address = "gateway:7443"         # the gateways' bindings listener ([listener] bindings_address)
+storage = "storage:9000"         # S3 API of the storage node, as the gateways reach it
+database = "database:9100"       # SQLite query API of the database node
 
 [[platform_route]]               # the gateway serves the consoles itself (no other proxy)
 host = "app.example.com"

@@ -142,13 +142,16 @@ What an environment still needs: `GET …/applications/{id}/inputs`; a deploymen
 with `422 missing_inputs`. Verify `X-Opngw-Identity` against `${OPNGW_IDENTITY_AUDIENCE}` (the
 component's pool) and the JWKS at `https://<host>/.well-known/opngw/jwks.json`.
 
-Resources, one per name, created per environment on the first deployment:
+Resources, one per name, created per environment on the first deployment. Buckets, SQLite and
+standalone PostgreSQL are bindings: reachable only inside the installation, under the resource's
+name in the environment's network (no component may have that name; `opngw…` names are reserved):
 
 | Resource | Gives |
 |---|---|
-| `files: { kind: bucket }` | Own bucket and a key for it alone: `${files-bucket}`, `${files-endpoint}`, `${files-region}`, `${files-access-key-id}`, secret `files-secret-access-key` (S3 SDKs, path-style). Writes beyond the tenant's quota: `403 QuotaExceeded` |
-| `db: { kind: sqlite }` | `${db-url}` (POST JSON `{"sql", "params"}` or `{"batch": […]}`, one transaction per request), `${db-database-id}`, secret `db-token` (bearer token); 1 GiB limit at the start |
+| `files: { kind: bucket }` | Own bucket and a key for it alone: `${files-bucket}`, `${files-endpoint}` (`http://files`, the binding in the environment's network), `${files-region}`, `${files-access-key-id}`, secret `files-secret-access-key` (S3 SDKs, path-style). Writes beyond the tenant's quota: `403 QuotaExceeded` |
+| `db: { kind: sqlite }` | `${db-url}` (`http://db/v1/databases/<id>/query`; POST JSON `{"sql", "params"}` or `{"batch": […]}`, one transaction per request), `${db-database-id}`, secret `db-token` (bearer token); 1 GiB limit at the start |
 | `db: { kind: postgres, version: "18" }` | Instance `db` (16, 17 or 18) in the environment's network; `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}`, `${db-owner-user}`; secrets `db-url` (application role, row-level security applies), `db-owner-url` (owner, for migrations), `db-password`, `db-owner-password`, `db-superuser-password`; `depends_on: [db]` waits for it; `grants: explicit` gives the application role no rights on the owner's tables, sequences and functions (the migrations grant them); `owner: bypass-rls` lets the owner bypass row-level security (admin commands across tenants; applied on every start) |
+| `db: { kind: postgres, database: orders }` | Binds the tenant's standalone database `orders` (console → Databases): the same values as an own instance except `db-superuser-password`, with `${db-host}` = `db` (the binding); no `version`, `grants` or `owner`. The database can't be deleted while bound |
 
 Backups are continuous and kept seven days. Restore to a point in time (every later change is lost;
 ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
