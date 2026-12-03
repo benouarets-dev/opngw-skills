@@ -126,7 +126,7 @@ index.js, compatibility_date: YYYY-MM-DD, compatibility_flags: [...] }`, the bun
 of the built image, routes like an `api`, `resources.memory` 16Mi–512Mi; no port, start, release,
 health, volumes, preset, or replicas other than 1. SQLite and bucket bindings are D1/R2-like
 objects in `env`; PostgreSQL bindings are not available in isolates yet. Deploying isolates needs
-runner support (not released yet: deployments with an isolate are refused). Check the file offline with `opngw app validate`; every
+a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. Check the file offline with `opngw app validate`; every
 problem comes with line and column. Format and examples: [application-manifest.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/application-manifest.md).
 The manifest accepts `workflow` triggers and `pull_requests: true` previews, but opngw does not
 run them yet.
