@@ -11,10 +11,19 @@ metadata:
 One YAML file describes a tenant. `opngw config apply` makes the tenant's draft match the file; a
 deployment puts the draft live. All fields: [references/fields.md](references/fields.md).
 
-## Token
+## Sign-in and token
 
-A person creates it in the tenant console → Settings → API tokens (tenant, scopes, 1–365 days); it
-is shown once.
+On their own machine people sign in through the browser, never with a token (guide
+[cli.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/cli.md)):
+
+```sh
+opngw login --server https://console.example.com   # confirm the code in the console
+opngw whoami                                        # person, organization, tenant
+opngw switch --tenant acme/staging                  # the tenant commands act on
+```
+
+Pipelines use a management token, which wins over the stored login. A person creates it in the
+tenant console → Settings → API tokens (tenant, scopes, 1–365 days); it is shown once.
 
 | Scope | Allows |
 |---|---|
@@ -29,7 +38,7 @@ A token works for its tenant only, never beyond its owner's rights, and not for 
 sign-on.
 
 ```sh
-export OPNGW_URL=https://api.example.com     # management API
+export OPNGW_URL=https://console.example.com # the console passes /api/v1 on
 export OPNGW_TOKEN                           # from a secret store, never as an argument
 export OPNGW_CA_FILE=ca.pem                  # only for a private CA
 ```

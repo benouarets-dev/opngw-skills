@@ -213,10 +213,13 @@ only when ready; a failure keeps the previous version. Roll back with **Deploy a
 earlier deployment.
 
 Every organization has an image registry on `registry.<domain>` (guide [registry.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/registry.md)): images are
-`registry.<domain>/<organization-slug>/<path>:<tag>`. Sign in with `opngw registry login
-registry.<domain>` (confirm the code in the browser; only a revocable login is kept for docker) or,
-in pipelines, `printf %s "$OPNGW_TOKEN" | docker login registry.<domain> -u ci --password-stdin`
-with a management token holding `registry:push` (or `registry:pull`). Members of the organization
+`registry.<domain>/<organization-slug>/<path>:<tag>`. People never type a password or token: run
+`opngw registry setup registry.<domain>` once (opngw becomes docker's credential helper
+`docker-credential-opngw`; the first `docker push` opens the browser to confirm a code, and only a
+revocable login is kept), or `opngw registry login registry.<domain>`. Only pipelines use
+`printf %s "$OPNGW_TOKEN" | docker login registry.<domain> -u ci --password-stdin` with a
+management token holding `registry:push` (or `registry:pull`). `opngw registry repos`, `opngw
+registry tags <repo>` and `opngw registry delete <repo>@<digest|tag>` list and delete. Members of the organization
 and of its tenants pull; org owners/admins and tenant admins, editors and operators push; only
 owners/admins delete. Deploy a pushed image by its digest (`--image
 api=registry.<domain>/acme/api@sha256:…`); images of other organizations are refused.
