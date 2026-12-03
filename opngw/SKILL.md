@@ -3,7 +3,7 @@ name: opngw
 description: "Start here for anything about opngw, the self-hosted open-source API gateway and application platform. Explains the model and routes to the right opngw skill: building and hosting applications (opngw.yaml manifest, buckets, databases), installing, configuring, authentication, identity verification, protection, API versions, certificates, operations, moving tenants and the management API."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.8"
+  version: "0.1.10"
 ---
 
 # opngw
