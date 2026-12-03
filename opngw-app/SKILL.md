@@ -128,8 +128,15 @@ health, volumes, preset, or replicas other than 1. SQLite and bucket bindings ar
 objects in `env`; PostgreSQL bindings are not available in isolates yet. Deploying isolates needs
 a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. Check the file offline with `opngw app validate`; every
 problem comes with line and column. Format and examples: [The application manifest](https://developers.opngw.com/developers/applications/manifest).
-The manifest accepts `workflow` triggers and `pull_requests: true` previews, but opngw does not
-run them yet.
+The manifest accepts `workflow` triggers, but opngw does not run them yet.
+
+Previews (ADR-0100): with automatic deployment on and an environment `pull_requests: true`, every
+pull request against the connected branch deploys its head (with the head's `opngw.yaml`) as
+`<env>-pr-<n>`, served on `pr-<n>-<host>` for each route host (one wildcard DNS record covers
+them; wildcard routes have no preview); closing or merging removes it, forks are never deployed.
+A preview copies the base environment's asked secrets and variables; apps with buckets, SQLite
+or sign-in resources get no previews yet. List environments, previews, URLs and deployments with
+`GET …/applications/{id}/environments`; remove one with `DELETE …/applications/{id}/previews/{n}`.
 
 Scale to zero (ADR-0085): `environments.<env>.
 scale_to_zero: { idle: 15m }` (1m–24h) stops the environment's routed, volume-less `api`,

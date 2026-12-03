@@ -59,10 +59,12 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the manifest to an environment (read again from the connected repository). | `DeployInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
+| `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses and newest deployment. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/openapi/{component}` | The OpenAPI document of an `api` component as its environment runs it (ADR-0082). |  |
 | `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs` | Recent output of a component's running containers, read from the runner on request (logs are not stored by the control plane). Needs `config:deploy`: output may contain personal data. |  |
 | `POST /tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore` | Restores an environment's PostgreSQL resource to a point in time (ADR-0070): the request is recorded and the environment's latest deployment is rolled out again; the runner stops the instance, rebuilds its data from the backups, and the instance recovers to that time. Every change after it is lost. | `PostgresRestoreInput` |
+| `DELETE /tenants/{tenant}/applications/{id}/previews/{number}` | Removes the preview of a pull request by hand (it also goes when the pull request closes). |  |
 | `GET /tenants/{tenant}/applications/{id}/replicas` | Replicas per environment and component: from the manifest and set without a commit. |  |
 | `PUT /tenants/{tenant}/applications/{id}/replicas` | Sets the replicas of a component in an environment without a commit (ADR-0082). The live version changes right away; later deployments keep the override until it is removed. | `ReplicasInput` |
 | `GET /tenants/{tenant}/applications/{id}/scale` | Environments of an application that scale to zero, with their state. |  |
