@@ -58,7 +58,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the manifest to an environment (read again from the connected repository). | `DeployInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
-| `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the manifest and images of an earlier deployment again (rollback). |  |
+| `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
 | `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs` | Recent output of a component's running containers, read from the runner on request (logs are not stored by the control plane). Needs `config:deploy`: output may contain personal data. |  |
 | `POST /tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore` | Restores an environment's PostgreSQL resource to a point in time (ADR-0070): the request is recorded and the environment's latest deployment is rolled out again; the runner stops the instance, rebuilds its data from the backups, and the instance recovers to that time. Every change after it is lost. | `PostgresRestoreInput` |
