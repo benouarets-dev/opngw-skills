@@ -49,7 +49,9 @@ Builders with little memory: `--build-arg CARGO_PROFILE_RELEASE_LTO=off --build-
 `curl -fsSL https://raw.githubusercontent.com/benouarets-dev/opngw/main/install.sh | bash -s -- --domain
 example.com --acme-email ops@example.com` (or `./install.sh …` in a checkout; Ubuntu/Debian, Docker;
 pulls the latest release's images from `ghcr.io/benouarets-dev/opngw`, `--build` builds them from
-source; later `… | bash -s -- --update` updates and keeps every setting) runs the
+source; later `… | bash -s -- --update` updates to the newest release of the channel and keeps
+every setting: `--channel final|beta` (kept; `beta` adds prereleases `vX.Y.Z-beta.N`),
+`--version v0.1.11` for exactly one release) runs the
 control plane, consoles, sign-in pages and a gateway on one host. The gateway owns 80/443 and
 serves the tenant console on `app.<domain>` and the platform console on `admin.<domain>` itself (`[[platform_route]]` in `control.toml`,
 certificates from opngw's ACME client); there is no Caddy or HAProxy. Opt a console out with
@@ -76,6 +78,12 @@ not other tenants, the platform's services, the host or private ranges; BuildKit
 network opngw-build (docs/adr/0072-tenant-network-isolation.md). Containers without `resources`
 get 1 GiB of memory and one CPU core. `[hosting] storage_quota_bytes` in `control.toml` limits the
 bytes each tenant keeps in buckets (commented out: no limit).
+
+The stack includes an `updater` container: platform administrators update from the platform
+console (manual only, no downgrades), which runs `install.sh --update --version …` through the
+host's Docker Engine and shows the installer's log (`[updates]` in `control.toml`,
+`/api/v1/platform/updates`; docs/adr/0079-in-dashboard-updates.md). It leaves the host firewall and
+AppArmor profile as they are; run `./install.sh --update` on the host when a release changes them.
 
 ## One host with Docker Compose
 
@@ -286,6 +294,9 @@ timeout_ms = 300000
 
 [push]                           # mobile app notifications via the Expo push service (default on)
 enabled = true
+
+[updates]                        # updates from the platform console through the updater container
+dir = "/var/lib/opngw/updates"   # volume shared with the updater (install.sh writes it)
 ```
 
 - `public_origin` must be the address people type: passkeys and the CSRF check depend on it.
