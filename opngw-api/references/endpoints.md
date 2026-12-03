@@ -146,13 +146,18 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/databases/{id}/tokens` | The tokens of a database (without secrets). |  |
 | `POST /tenants/{tenant}/databases/{id}/tokens` | Creates a token; the response holds the secret, which is not shown again. | `TokenInput` |
 | `DELETE /tenants/{tenant}/databases/{id}/tokens/{token}` | Revokes a token. |  |
-| `GET /tenants/{tenant}/postgres` | The managed PostgreSQL instances of the tenant's applications: one per environment and PostgreSQL resource. `q` matches the application, environment or resource name. |  |
+| `GET /tenants/{tenant}/postgres` | The tenant's managed PostgreSQL instances: its standalone databases (first) and one per environment and PostgreSQL resource of its applications. `q` matches the application, environment, resource or database name. |  |
+| `POST /tenants/{tenant}/postgres` | Creates a standalone PostgreSQL database: it is placed on the runner with the fewest workloads right away and reachable through the gateways' PostgreSQL listener once it runs (`endpoint.host`, TLS only). Backups, point-in-time restore, export and import work as for application databases. | `PostgresCreateInput` |
+| `DELETE /tenants/{tenant}/postgres/{instance}` | Removes a standalone database: its runner stops it. The body confirms with its name. Backups stay for their seven days; the data volume stays on the runner. | `PostgresDeleteInput` |
 | `GET /tenants/{tenant}/postgres/{instance}` | One instance. |  |
+| `PATCH /tenants/{tenant}/postgres/{instance}` | Changes the networks allowed to reach a standalone database. | `PostgresUpdateInput` |
+| `POST /tenants/{tenant}/postgres/{instance}/connection` | The host, roles and passwords of a standalone database, with `sslmode=verify-full` URLs. Audited; needs `config:deploy`. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/exports` | Exports the database in `pg_dump`'s custom format without interrupting it. The export runs on the instance's runner; poll the job and download the file within seven days. Gives all data away, so it needs `config:deploy` like a restore. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/exports/{job}/download` | Downloads a finished export (`application/octet-stream`, `pg_restore` reads it), named `<application>-<environment>-<resource>-<time>.dump`. Audited. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/imports` | Replaces the database with a dump: the body is the file, raw (`application/octet-stream`, at most 10 GiB), either `pg_dump -Fc` (custom format) or plain SQL. It is stored first; the import then runs on the instance's runner as the owner role into a new database that replaces the old one only if it succeeded. The state before stays reachable through a point-in-time restore. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/jobs` | Exports and imports of an instance, newest first. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/jobs/{job}` | One export or import (poll it until it is `succeeded` or `failed`). |  |
+| `POST /tenants/{tenant}/postgres/{instance}/restore` | Restores a standalone database to a point in time (ADR-0070): the runner stops it, rebuilds its data from the backups and starts it again. Every change after that time is lost. | `PostgresStandaloneRestoreInput` |
 
 ## firewall
 
@@ -529,9 +534,29 @@ Fields marked * are required.
 - `name`*: Key label (1–100 characters).
 - `scopes`*: Requested scopes (non-empty subset of `portal.allowed_scopes`).
 
+## PostgresCreateInput
+
+- `allow`: Client networks (CIDR) allowed through the gateway; empty or missing: any.
+- `grants`: `default` (the application role may use everything the owner creates) or `explicit`.
+- `name`*: 1–40 lowercase letters, digits and `-`, starting with a letter; unique in the tenant. The database is named after it (`-` becomes `_`), the roles `<name>_owner` and `<name>_app`.
+- `owner`: `default` or `bypass-rls` (the owner bypasses row-level security).
+- `version`: `16`, `17` or `18` (default `18`).
+
+## PostgresDeleteInput
+
+- `confirm`*: The database's name.
+
 ## PostgresRestoreInput
 
 - `at`*: RFC 3339; within the last seven days (the backups kept).
+
+## PostgresStandaloneRestoreInput
+
+- `at`*: RFC 3339; within the last seven days (the backups kept).
+
+## PostgresUpdateInput
+
+- `allow`*: Client networks (CIDR) allowed through the gateway; empty: any.
 
 ## ProviderInput
 

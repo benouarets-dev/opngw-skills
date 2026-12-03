@@ -118,6 +118,14 @@ export function verify(secret, header, rawBody) {
   restored as the owner role into a new database that takes over only if the restore succeeded
   (plain SQL: dump with `--no-owner --no-acl`). The state before stays reachable through a
   point-in-time restore. One job per instance at a time; `config:deploy`; audited.
+- Standalone PostgreSQL (console → Databases, ADR-0081): `POST /api/v1/tenants/{tenant}/postgres`
+  `{"name", "version"?, "grants"?, "owner"?, "allow"?: [CIDR]}` (`config:write`) places a database
+  on a runner; it is reachable over TLS only at `endpoint.host` (port 5432 of the gateways, routed
+  by SNI; `sslmode=verify-full`, also `sslnegotiation=direct`). `POST …/postgres/{instance}/connection`
+  (`config:deploy`, audited) shows the owner and application role URLs with passwords;
+  `PATCH …/{instance}` `{"allow"}`, `POST …/{instance}/restore` `{"at"}`, `DELETE …/{instance}`
+  `{"confirm": "<name>"}`. Applications use it as `resources.db: { kind: postgres, provider:
+  external }` with that URL as the input secret `db-url`.
 - Bucket writes beyond `[hosting] storage_quota_bytes` answer `403 QuotaExceeded`.
 
 ## Move a tenant

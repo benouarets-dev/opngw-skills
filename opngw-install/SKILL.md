@@ -259,6 +259,8 @@ database_endpoint = "https://db.example.com"
 backup_endpoint = "http://storage:9000"    # database backups; none without it
 storage_quota_bytes = 107374182400         # per tenant in buckets; no limit without it
 postgres_images = { "18" = "docker.io/library/postgres:18-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+postgres_domain = "pg.example.com"         # standalone databases: <name>.<tenant>.<org>.pg.example.com
+postgres_port = 5432                       # the gateways' postgres_address port, as clients use it
 
 [[platform_route]]               # the gateway serves the consoles itself (no other proxy)
 host = "app.example.com"
