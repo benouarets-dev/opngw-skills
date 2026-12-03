@@ -163,6 +163,10 @@ Browse and query a SQLite database (console or API, audited, read-only unless `"
 which needs `config:deploy`): `GET …/databases/{id}/editor/tables`,
 `…/editor/tables/main/{table}` and `…/rows?page=&per_page=`, `POST …/editor/query` with
 `{"sql", "write"}` (one statement; `403 read_only` for a write without `write`, `400 sql_error`).
+PostgreSQL instances likewise under `…/postgres/{instance}/editor/…` (schemas, tables of
+`?schema=`, default `public`), `{"sql", "write", "role": "app" | "owner"}`: the statement runs
+in `BEGIN READ ONLY` and is rolled back unless `write`; errors carry `sqlstate` and `position`;
+`409 not_running` while the instance is down.
 
 Backups are continuous and kept seven days. Restore to a point in time (every later change is lost;
 ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
