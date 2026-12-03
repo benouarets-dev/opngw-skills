@@ -17,18 +17,32 @@ the job.
 | Console, deployments, API keys, several tenants | Compose, one host |
 | High availability | Compose cluster, or packages with systemd |
 
-## Command line tool and gateway
+## Command line tool
+
+Released on its own ([opngw-cli](https://github.com/benouarets-dev/opngw-cli)); both ways also
+link `docker-credential-opngw` (for `opngw registry setup`):
+
+```sh
+brew install benouarets-dev/tap/opngw          # macOS, Linux
+curl -fsSL https://opngw.com/install | sh      # macOS, Linux; checks the SHA-256
+opngw --version
+```
+
+The script installs to `/usr/local/bin` if writable, else `~/.local/bin`; `OPNGW_INSTALL_DIR` and
+`OPNGW_VERSION` override. Windows: the `.zip` of the release (PowerShell steps in the opngw-cli
+README). From source: `cargo install --locked --git https://github.com/benouarets-dev/opngw-cli`.
+
+## Gateway
 
 Needs Rust 1.100 or newer.
 
 ```sh
-cargo install --locked --git https://github.com/benouarets-dev/opngw opngw-cli opngw-gateway
-opngw --version
+cargo install --locked --git https://github.com/benouarets-dev/opngw opngw-gateway
 opngw-gateway --version
 ```
 
-From a checkout: `cargo build --release -p opngw-cli -p opngw-gateway`. Runner, storage and database
-nodes also need the host agent: add the package opngw-agent to the same command.
+From a checkout: `cargo build --release -p opngw-gateway`. Runner, storage and database nodes also
+need the host agent (opngw-agent).
 
 ## Images
 
