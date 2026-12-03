@@ -58,9 +58,13 @@ certificates from opngw's ACME client); there is no Caddy or HAProxy. Opt a cons
 `--no-console-letsencrypt` / `--no-platform-letsencrypt` to keep it on a local address
 (`--console-bind`, `--platform-bind`). The same host runs the runner
 for hosted applications (joins by itself), an internal registry (`127.0.0.1:5000`, TLS + login)
-and rootless BuildKit (mTLS); see docs/adr/0057-single-host-hosting-stack.md. A storage node serves
-object storage on `s3.<domain>` (`--storage-domain`; docs/guides/storage.md) and a database node
-the SQLite query API on `db.<domain>` (`--database-domain`; docs/guides/databases.md). The
+and rootless BuildKit (mTLS); see docs/adr/0057-single-host-hosting-stack.md. A storage node
+(object storage, docs/guides/storage.md) and a database node (SQLite, docs/guides/databases.md)
+serve applications only through bindings: the `bindings` service (agent image, container
+opngw-bindings) is attached to every application network and reaches the gateway's bindings
+listener (`gateway:7443`, mutual TLS) — ADR-0083. `--public-storage` / `--public-database`
+publish them as well on `s3.<domain>` / `db.<domain>` (`--storage-domain`, `--database-domain`)
+for tools outside the installation; `--update` drops them unless given again. The
 control plane serves the organizations' image registry on `registry.<domain>` (`--registry-domain`;
 `[registry]`, forwards to the internal registry; docs/guides/registry.md).
 
@@ -254,8 +258,6 @@ password_file = "/run/secrets/smtp-password"
 [hosting]                        # hosted applications (install.sh writes it)
 build_registry = "registry:5000"           # BuildKit pushes here
 pull_registry = "localhost:5000"           # runners pull from here
-storage_endpoint = "https://s3.example.com"
-database_endpoint = "https://db.example.com"
 backup_endpoint = "http://storage:9000"    # database backups; none without it
 storage_quota_bytes = 107374182400         # per tenant in buckets; no limit without it
 postgres_images = { "18" = "docker.io/library/postgres:18-alpine@sha256:0000000000000000000000000000000000000000000000000000000000000000" }
