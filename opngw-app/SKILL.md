@@ -120,14 +120,20 @@ manifest `opngw.yaml` with `version: 1`: components (`api`, `application`, `work
 with a build context and Dockerfile, an image or a preset, ports, replicas, resources, health checks,
 volumes, variables, secret names (never values), dependencies, routes in the normal route model and
 environments. A `worker` has no route: a queue consumer, or with `port` and `protocol: tcp` a
-service only other components reach. Check the file offline with `opngw app validate`; every
+service only other components reach. An `isolate` (ADR-0086) runs a Workers-style module
+(`export default { fetch(request, env) }`) in workerd instead of a container: `isolate: { main:
+index.js, compatibility_date: YYYY-MM-DD, compatibility_flags: [...] }`, the bundle in `/worker`
+of the built image, routes like an `api`, `resources.memory` 16Mi–512Mi; no port, start, release,
+health, volumes, preset, or replicas other than 1. SQLite and bucket bindings are D1/R2-like
+objects in `env`; PostgreSQL bindings are not available in isolates yet. Deploying isolates needs
+runner support (not released yet: deployments with an isolate are refused). Check the file offline with `opngw app validate`; every
 problem comes with line and column. Format and examples: [application-manifest.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/application-manifest.md).
 The manifest accepts `workflow` triggers and `pull_requests: true` previews, but opngw does not
 run them yet.
 
 Scale to zero (ADR-0085): `environments.<env>.
-scale_to_zero: { idle: 15m }` (1m–24h) stops the environment's routed, volume-less `api` and
-`application` components after that long without a request; the next request waits for a cold
+scale_to_zero: { idle: 15m }` (1m–24h) stops the environment's routed, volume-less `api`,
+`application` and `isolate` components after that long without a request; the next request waits for a cold
 start (503 with `Retry-After: 5` after 30 s). `scale_to_zero: false` on a component keeps it
 running (in-process cron, queue consumers), `true` adds one with volumes or without routes. The
 environment's components stop and wake together; databases and bindings never sleep. Nothing
