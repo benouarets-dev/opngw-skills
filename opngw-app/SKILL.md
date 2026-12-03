@@ -127,7 +127,7 @@ of the built image, routes like an `api`, `resources.memory` 16Mi–512Mi; no po
 health, volumes, preset, or replicas other than 1. SQLite and bucket bindings are D1/R2-like
 objects in `env`; PostgreSQL bindings are not available in isolates yet. Deploying isolates needs
 a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. Check the file offline with `opngw app validate`; every
-problem comes with line and column. Format and examples: [application-manifest.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/application-manifest.md).
+problem comes with line and column. Format and examples: [The application manifest](https://developers.opngw.com/developers/applications/manifest).
 The manifest accepts `workflow` triggers and `pull_requests: true` previews, but opngw does not
 run them yet.
 
@@ -150,7 +150,7 @@ validates requests against it (`block`: 400). The document as deployed:
 via `PUT …/applications/{id}/replicas` `{"environment", "component", "replicas"}` (`null` hands it
 back to the manifest; `GET …/replicas` lists manifest value, override and what runs).
 
-Containers run on runner nodes ([runners.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/runners.md)): images pinned by digest, no privileges,
+Containers run on runner nodes ([Runners](https://developers.opngw.com/operators/runners)): images pinned by digest, no privileges,
 one private network per application environment (reach other components by name), `start`
 replaces the image's `CMD`, and `OPNGW_APPLICATION`, `OPNGW_ENVIRONMENT`, `OPNGW_COMPONENT` and
 `OPNGW_REPLICA` are set. Listen on the declared port on all interfaces of the container. Without
@@ -230,14 +230,14 @@ From GitHub in one step: `opngw app import https://github.com/<owner>/<repo> --t
 `opngw app deploy <app> --wait` builds every component with a `build` section (Dockerfile needed)
 and deploys it.
 
-Deploy prebuilt images (guide [deployments.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/deployments.md)): `opngw app push -f opngw.yaml`, set every referenced
+Deploy prebuilt images (guide [Deployments](https://developers.opngw.com/developers/applications/deployments)): `opngw app push -f opngw.yaml`, set every referenced
 secret per environment (`printf %s "$VALUE" | opngw app secret set <app> <env> <name>`, or
 `--from-file`), then `opngw app deploy <app> --environment production --image
 <component>=<registry/name@sha256:…> --wait`. Release steps run first; the new version takes over
 only when ready; a failure keeps the previous version. Roll back with **Deploy again** on an
 earlier deployment.
 
-From the application's directory (guide [cli.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/cli.md)), after `opngw login`:
+From the application's directory (guide [The opngw CLI](https://developers.opngw.com/developers/cli)), after `opngw login`:
 
 ```sh
 opngw link                                   # .opngw/project.json (git-ignored); app of ./opngw.yaml
@@ -253,7 +253,7 @@ superseded; `--app <name|id>` replaces the link in pipelines (with `OPNGW_TOKEN`
 data. An application with a connected repository deploys the `opngw.yaml` of its branch, so
 `deploy` does not store the local file then.
 
-Every organization has an image registry on `registry.<domain>` (guide [registry.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/registry.md)): images are
+Every organization has an image registry on `registry.<domain>` (guide [Image registry](https://developers.opngw.com/developers/registry)): images are
 `registry.<domain>/<organization-slug>/<path>:<tag>`. People never type a password or token: run
 `opngw registry setup registry.<domain>` once (opngw becomes docker's credential helper
 `docker-credential-opngw`; the first `docker push` opens the browser to confirm a code, and only a

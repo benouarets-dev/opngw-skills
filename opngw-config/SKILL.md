@@ -14,7 +14,7 @@ deployment puts the draft live. All fields: [references/fields.md](references/fi
 ## Sign-in and token
 
 On their own machine people sign in through the browser, never with a token (guide
-[cli.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/cli.md)):
+[The opngw CLI](https://developers.opngw.com/developers/cli)):
 
 ```sh
 opngw login --server https://console.example.com   # confirm the code in the console
