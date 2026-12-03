@@ -283,9 +283,15 @@ host = "registry.example.com"
 upstream = ["control:5080"]
 max_body_bytes = 10737418240
 timeout_ms = 300000
+
+[push]                           # mobile app notifications via the Expo push service (default on)
+enabled = true
 ```
 
 - `public_origin` must be the address people type: passkeys and the CSRF check depend on it.
+- The mobile app signs in through the tenant console (`/app/authorize`, PKCE) and reaches the
+  management API through the console's address; set `[push] enabled = false` to send no
+  notifications (docs/guides/mobile-app.md).
 - The management API is served in plain HTTP on loopback only; any other address needs `tls`.
 - Probes: `/healthz`, `/readyz` and `/metrics` on the gateway's admin address. Keep it internal.
 

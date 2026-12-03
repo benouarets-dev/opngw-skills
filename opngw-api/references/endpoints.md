@@ -643,7 +643,8 @@ Fields marked * are required.
 
 ## TokenInput
 
-- `name`*: 1–100 characters.
+- `code`*: The code from the redirect.
+- `code_verifier`*: The PKCE verifier.
 
 ## UserUpdate
 
