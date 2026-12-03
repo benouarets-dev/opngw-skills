@@ -231,6 +231,17 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/storage/buckets` | The tenant's buckets. |  |
 | `POST /tenants/{tenant}/storage/buckets` | Creates a bucket. | `BucketInput` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}` | Removes a bucket; storage nodes delete its objects. |  |
+| `DELETE /tenants/{tenant}/storage/buckets/{name}/object` | Removes an object. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/object` | An object's metadata. |  |
+| `PUT /tenants/{tenant}/storage/buckets/{name}/object` | Stores an object in one request (up to 32 MiB; larger files go through multipart uploads). |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/object/content` | An object's content, streamed as an attachment. |  |
+| `POST /tenants/{tenant}/storage/buckets/{name}/object/link` | A presigned link to an object at the public S3 endpoint (`[hosting] storage_endpoint`). | `ObjectLinkInput` |
+| `GET /tenants/{tenant}/storage/buckets/{name}/objects` | Objects and folders directly below a prefix. |  |
+| `POST /tenants/{tenant}/storage/buckets/{name}/uploads` | Starts a multipart upload (parts of at least 5 MiB except the last, at most 32 MiB each). | `ObjectUploadInput` |
+| `DELETE /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}` | Abandons a multipart upload and its parts. |  |
+| `POST /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}/complete` | Completes a multipart upload. | `ObjectUploadComplete` |
+| `PUT /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}/parts/{number}` | Stores one part of a multipart upload. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/usage` | Objects and bytes of a bucket. |  |
 | `GET /tenants/{tenant}/storage/keys` | The tenant's access keys (without secrets). |  |
 | `POST /tenants/{tenant}/storage/keys` | Creates an access key; the response holds the secret, which is not shown again. | `KeyInput` |
 | `DELETE /tenants/{tenant}/storage/keys/{id}` | Revokes an access key. |  |
@@ -510,6 +521,21 @@ Fields marked * are required.
 ## ManifestInput
 
 - `manifest`*: `opngw.yaml` text.
+
+## ObjectLinkInput
+
+- `expires_seconds`: Lifetime in seconds (default 300, at most 3600).
+- `key`*
+
+## ObjectUploadComplete
+
+- `key`*
+- `parts`*: Every part, by ascending number.
+
+## ObjectUploadInput
+
+- `content_type`
+- `key`*
 
 ## OrganizationInput
 

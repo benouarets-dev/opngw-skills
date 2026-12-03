@@ -185,6 +185,11 @@ name in the environment's network (no component may have that name; `opngw…` n
 | `db: { kind: postgres, version: "18" }` | Instance `db` (16, 17 or 18) in the environment's network; `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}`, `${db-owner-user}`; secrets `db-url` (application role, row-level security applies), `db-owner-url` (owner, for migrations), `db-password`, `db-owner-password`, `db-superuser-password`; `depends_on: [db]` waits for it; `grants: explicit` gives the application role no rights on the owner's tables, sequences and functions (the migrations grant them); `owner: bypass-rls` lets the owner bypass row-level security (admin commands across tenants; applied on every start) |
 | `db: { kind: postgres, database: orders }` | Binds the tenant's standalone database `orders` (console → Databases): the same values as an own instance except `db-superuser-password`, with `${db-host}` = `db` (the binding); no `version`, `grants` or `owner`. The database can't be deleted while bound |
 
+Look into a bucket without a key: console → Storage → bucket (folders, upload, download,
+metadata, usage), or `opngw storage ls media/`, `opngw storage cp photo.jpg s3://media/photos/`,
+`opngw storage cp s3://media/a.txt -`, `opngw storage rm media/a.txt` (management API
+`…/storage/buckets/{name}/objects|object|uploads|usage`).
+
 With bindings or PostgreSQL every component also gets `OPNGW_BINDINGS_URL`
 (`http://opngw-bindings`, the SDK endpoint: no credentials needed), `OPNGW_BINDINGS`
 (`{"<name>": {"kind", …}}`, PostgreSQL with `host`, `port`, `database`, `user`) and
