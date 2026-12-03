@@ -140,6 +140,16 @@ environment's components stop and wake together; databases and bindings never sl
 written inside a container outside volumes survives a sleep. State and cold starts per
 environment: `GET /api/v1/tenants/{tenant}/applications/{id}/scale`.
 
+Route options and OpenAPI (ADR-0082): a route takes `timeout` (1s–300s), `retries` (1–5, requests
+without a body), `max_body` (1Ki–1Gi), `websocket: true` and `cors: { origins, credentials, … }`.
+An `api` component names its contract with `openapi: ./openapi.yaml` (relative to its build
+context) or `{ path, validation: block | monitor | off }`; each deployment reads it from the
+repository (a connected repository is required), refuses a missing or invalid one, and the gateway
+validates requests against it (`block`: 400). The document as deployed:
+`GET …/applications/{id}/environments/{env}/openapi/{component}`. Replicas change without a commit
+via `PUT …/applications/{id}/replicas` `{"environment", "component", "replicas"}` (`null` hands it
+back to the manifest; `GET …/replicas` lists manifest value, override and what runs).
+
 Containers run on runner nodes ([runners.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/runners.md)): images pinned by digest, no privileges,
 one private network per application environment (reach other components by name), `start`
 replaces the image's `CMD`, and `OPNGW_APPLICATION`, `OPNGW_ENVIRONMENT`, `OPNGW_COMPONENT` and
