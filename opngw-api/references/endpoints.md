@@ -142,6 +142,11 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/databases` | Creates a database. | `DatabaseInput` |
 | `DELETE /tenants/{tenant}/databases/{id}` | Removes a database; database nodes delete its file. |  |
 | `GET /tenants/{tenant}/databases/{id}` | One database. |  |
+| `POST /tenants/{tenant}/databases/{id}/editor/query` | Runs one statement on a SQLite database: read-only unless `write` (refused with `403 read_only` when it would write). | `QueryInput` |
+| `GET /tenants/{tenant}/databases/{id}/editor/schemas` | The schemas of a SQLite database: `main`. |  |
+| `GET /tenants/{tenant}/databases/{id}/editor/tables` | Tables and views of a SQLite database. |  |
+| `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}` | A SQLite table with its columns. |  |
+| `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}/rows` | A page of a SQLite table's rows, ordered by its primary key (or row id). |  |
 | `POST /tenants/{tenant}/databases/{id}/restore` | Restores a database to a point in time from its backups; the database node applies it within seconds. Every change after that time is lost (it stays in older backups for a while). | `RestoreInput` |
 | `GET /tenants/{tenant}/databases/{id}/tokens` | The tokens of a database (without secrets). |  |
 | `POST /tenants/{tenant}/databases/{id}/tokens` | Creates a token; the response holds the secret, which is not shown again. | `TokenInput` |
@@ -565,6 +570,12 @@ Fields marked * are required.
 - `challenge`: `http-01` (default), `tls-alpn-01` or `dns-01`.
 - `dns_provider_id`: DNS provider of the tenant (required for `dns-01`).
 - `hosts`*: DNS names; each must be the host of one of the tenant's routes. `*.example.com` (DNS-01 only) needs a route host directly below `example.com` or the route host `*.example.com`.
+
+## QueryInput
+
+- `role`: PostgreSQL: `app` (default) or `owner` (needs `config:deploy`); SQLite has none.
+- `sql`*: One statement, at most 64 KiB.
+- `write`: Commit what it changes; read-only otherwise (needs `config:deploy`).
 
 ## RealmInput
 

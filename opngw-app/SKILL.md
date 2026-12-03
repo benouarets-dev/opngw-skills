@@ -159,6 +159,11 @@ With bindings or PostgreSQL every component also gets `OPNGW_BINDINGS_URL`
 `OPNGW_BINDING_<NAME>_PASSWORD` per PostgreSQL resource (runners from agent 0.1.5). Prefer
 `@opngw/sdk` (`env.<name>`) over hand-written calls; the contract is ADR-0083 (bindings RPC v1).
 
+Browse and query a SQLite database (console or API, audited, read-only unless `"write": true`,
+which needs `config:deploy`): `GET …/databases/{id}/editor/tables`,
+`…/editor/tables/main/{table}` and `…/rows?page=&per_page=`, `POST …/editor/query` with
+`{"sql", "write"}` (one statement; `403 read_only` for a write without `write`, `400 sql_error`).
+
 Backups are continuous and kept seven days. Restore to a point in time (every later change is lost;
 ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
 `POST /api/v1/tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore`, both
