@@ -20,6 +20,7 @@ On their own machine people sign in through the browser, never with a token (gui
 opngw login --server https://console.example.com   # confirm the code in the console
 opngw whoami                                        # person, organization, tenant
 opngw switch --tenant acme/staging                  # the tenant commands act on
+opngw link                                          # bind an application's directory
 ```
 
 Pipelines use a management token, which wins over the stored login. A person creates it in the

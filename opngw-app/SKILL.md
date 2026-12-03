@@ -197,9 +197,9 @@ creates nothing and asks per environment for the URL secret `db-url` (`postgres:
 and the secret `files-secret-access-key`. Same names as with opngw, so switching is one line. An
 external PostgreSQL resource has no `version`, no `db-superuser-password` and no instance for
 `depends_on`; its owner values equal the application's. MySQL gives no owner values. opngw keeps
-no backups of external resources. Variables are set in the console or with
-`PUT /api/v1/tenants/{tenant}/applications/{id}/variables/{environment}/{name}` (no CLI command);
-only public addresses are reachable from applications.
+no backups of external resources. Variables are set in the console, with `opngw env add <NAME>`
+or with `PUT /api/v1/tenants/{tenant}/applications/{id}/variables/{environment}/{name}`; only
+public addresses are reachable from applications.
 
 With GitHub connected (console → Account → GitHub), import a repository without a token and
 deploy on every push; a share link is `https://app.<domain>/deploy?repository=<github url>`.
@@ -219,6 +219,22 @@ secret per environment (`printf %s "$VALUE" | opngw app secret set <app> <env> <
 <component>=<registry/name@sha256:…> --wait`. Release steps run first; the new version takes over
 only when ready; a failure keeps the previous version. Roll back with **Deploy again** on an
 earlier deployment.
+
+From the application's directory (guide [cli.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/cli.md)), after `opngw login`:
+
+```sh
+opngw link                                   # .opngw/project.json (git-ignored); app of ./opngw.yaml
+opngw env ls -e production                   # secrets (set/missing only) and variables
+printf %s "$VALUE" | opngw env add smtp-password -e production   # or a hidden prompt
+opngw deploy --prod --wait                   # stores a changed opngw.yaml, follows, prints URLs
+opngw logs --follow --since 1h               # container output; --build for the build output
+opngw env pull                               # variables to .env.local; secret values are write-only
+```
+
+Never pass a secret value as an argument. `deploy --wait` exits 1 when the deployment fails or is
+superseded; `--app <name|id>` replaces the link in pipelines (with `OPNGW_TOKEN`), `--json` gives
+data. An application with a connected repository deploys the `opngw.yaml` of its branch, so
+`deploy` does not store the local file then.
 
 Every organization has an image registry on `registry.<domain>` (guide [registry.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/registry.md)): images are
 `registry.<domain>/<organization-slug>/<path>:<tag>`. People never type a password or token: run
