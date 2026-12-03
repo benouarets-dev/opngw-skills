@@ -88,7 +88,10 @@ control plane serves the organizations' image registry on `registry.<domain>` (`
 
 Without `--non-interactive` it asks for missing values; `--install-docker` installs Docker Engine,
 `--region` labels the gateway (`eu`), `--sync-host` is the name other nodes reach the control plane
-by, `--acme-staging` tests against Let's Encrypt staging. The runner pulls only from
+by, `--acme-staging` tests against Let's Encrypt staging, `--configure-only` writes configuration,
+keys and the host firewall but neither pulls, builds nor starts (images loaded otherwise, e.g. by
+the opngw repository's `e2e-devhost.sh`, the end-to-end check of bindings and scale to zero on a
+disposable Docker host; `E2E_HOST=<ssh host>`, cleans up after itself). The runner pulls only from
 `--allow-registries` (default `localhost:5000,docker.io/library`, comma separated); add e.g.
 `ghcr.io/acme` for prebuilt images. It pins PostgreSQL 16, 17 and 18 by digest
 (`[hosting] postgres_images`); a version it cannot pull is not offered.
