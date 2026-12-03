@@ -153,7 +153,9 @@ Resources, one per name, created per environment on the first deployment:
 Backups are continuous and kept seven days. Restore to a point in time (every later change is lost;
 ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
 `POST /api/v1/tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore`, both
-with `{"at": "<RFC 3339>"}`, or in the console.
+with `{"at": "<RFC 3339>"}`, or in the console. PostgreSQL can also be exported (`pg_dump -Fc`) and
+replaced by an import of a dump on the console's Databases page or through
+`/api/v1/tenants/{tenant}/postgres/{instance}/exports` and `…/imports` (see opngw-operations).
 
 Sign-in: `auth: { kind: oidc, directory: Shop, domain: id.shop.example, component: web, redirect:
 /auth/callback, scopes: [shop:api] }` (all optional but `kind`; `domain` lets opngw create the

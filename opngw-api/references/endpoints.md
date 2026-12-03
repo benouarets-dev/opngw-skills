@@ -146,6 +146,13 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/databases/{id}/tokens` | The tokens of a database (without secrets). |  |
 | `POST /tenants/{tenant}/databases/{id}/tokens` | Creates a token; the response holds the secret, which is not shown again. | `TokenInput` |
 | `DELETE /tenants/{tenant}/databases/{id}/tokens/{token}` | Revokes a token. |  |
+| `GET /tenants/{tenant}/postgres` | The managed PostgreSQL instances of the tenant's applications: one per environment and PostgreSQL resource. `q` matches the application, environment or resource name. |  |
+| `GET /tenants/{tenant}/postgres/{instance}` | One instance. |  |
+| `POST /tenants/{tenant}/postgres/{instance}/exports` | Exports the database in `pg_dump`'s custom format without interrupting it. The export runs on the instance's runner; poll the job and download the file within seven days. Gives all data away, so it needs `config:deploy` like a restore. |  |
+| `GET /tenants/{tenant}/postgres/{instance}/exports/{job}/download` | Downloads a finished export (`application/octet-stream`, `pg_restore` reads it), named `<application>-<environment>-<resource>-<time>.dump`. Audited. |  |
+| `POST /tenants/{tenant}/postgres/{instance}/imports` | Replaces the database with a dump: the body is the file, raw (`application/octet-stream`, at most 10 GiB), either `pg_dump -Fc` (custom format) or plain SQL. It is stored first; the import then runs on the instance's runner as the owner role into a new database that replaces the old one only if it succeeded. The state before stays reachable through a point-in-time restore. |  |
+| `GET /tenants/{tenant}/postgres/{instance}/jobs` | Exports and imports of an instance, newest first. |  |
+| `GET /tenants/{tenant}/postgres/{instance}/jobs/{job}` | One export or import (poll it until it is `succeeded` or `failed`). |  |
 
 ## firewall
 

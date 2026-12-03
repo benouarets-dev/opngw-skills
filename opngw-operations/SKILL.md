@@ -109,6 +109,15 @@ export function verify(secret, header, rawBody) {
   point in time in the console or with `POST /api/v1/tenants/{tenant}/databases/{id}/restore`
   (SQLite) or `POST /api/v1/tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore`
   (PostgreSQL), body `{"at": "<RFC 3339>"}`. Every change after that time is lost; ask first.
+- PostgreSQL export and import (console → Databases): `GET /api/v1/tenants/{tenant}/postgres` lists
+  the instances (`id`, application, environment, resource, backups, last export and import).
+  `POST …/postgres/{instance}/exports` queues a `pg_dump -Fc` on the instance's runner without
+  interrupting it; poll `GET …/postgres/{instance}/jobs/{job}` until `succeeded` or `failed`, then
+  `GET …/exports/{job}/download` within seven days. `POST …/postgres/{instance}/imports?confirm=<resource>`
+  with the dump as raw body (custom format or plain SQL, at most 10 GiB) REPLACES the database:
+  restored as the owner role into a new database that takes over only if the restore succeeded
+  (plain SQL: dump with `--no-owner --no-acl`). The state before stays reachable through a
+  point-in-time restore. One job per instance at a time; `config:deploy`; audited.
 - Bucket writes beyond `[hosting] storage_quota_bytes` answer `403 QuotaExceeded`.
 
 ## Move a tenant
