@@ -71,10 +71,8 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `PUT /tenants/{tenant}/applications/{id}/source` | Connects (or changes) the repository an application is built from. | `SourceInput` |
 | `DELETE /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Removes a variable value (its default applies again). |  |
 | `PUT /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Sets a variable of one environment. | `VariableInput` |
-| `GET /tenants/{tenant}/github` | The tenant's GitHub connection. |  |
-| `POST /tenants/{tenant}/github/installations` | Binds an installation to the tenant, after GitHub confirms that the person who just installed it can access it (an installation id alone could be guessed). | `BindInput` |
-| `DELETE /tenants/{tenant}/github/installations/{id}` | Removes the binding (the app stays installed on GitHub). |  |
-| `GET /tenants/{tenant}/github/repositories` | Repositories of the tenant's installations (for the repository picker). |  |
+| `GET /tenants/{tenant}/github` | GitHub in a tenant: whether the app exists and the installations the caller can use here. |  |
+| `GET /tenants/{tenant}/github/repositories` | Repositories for the repository picker: those of the organization's installations and of the caller's own, each tagged with its source. |  |
 | `GET /tenants/{tenant}/managed-routes` | Routes of the tenant's live applications, as the gateway serves them. |  |
 
 ## configuration
@@ -322,11 +320,6 @@ Fields marked * are required.
 
 - `kind`*
 - `label`*
-
-## BindInput
-
-- `code`*: OAuth code of the installing person (the app asks for it during installation).
-- `installation_id`*
 
 ## Branding
 

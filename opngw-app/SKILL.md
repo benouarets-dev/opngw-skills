@@ -193,8 +193,12 @@ no backups of external resources. Variables are set in the console or with
 `PUT /api/v1/tenants/{tenant}/applications/{id}/variables/{environment}/{name}` (no CLI command);
 only public addresses are reachable from applications.
 
-With GitHub connected (console → Hosting → GitHub), import a repository without a token and
+With GitHub connected (console → Account → GitHub), import a repository without a token and
 deploy on every push; a share link is `https://app.<domain>/deploy?repository=<github url>`.
+Organization owners and admins connect GitHub once for every tenant of the organization; each
+person can also connect their own account, whose repositories they then pick in every tenant they
+work in. Deployments through a personal connection stop when that person leaves the tenant, and a
+connection that sources still use is only disconnected with `force=true` (ADR-0084).
 Every deployment of a connected application reads `opngw.yaml` from the branch again, so manifest
 changes are pushed, not edited in the console.
 From GitHub in one step: `opngw app import https://github.com/<owner>/<repo> --token-file t` then
