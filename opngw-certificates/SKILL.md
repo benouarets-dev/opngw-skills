@@ -3,7 +3,7 @@ name: opngw-certificates
 description: "Certificates in opngw: public TLS certificates for hosts (ACME HTTP-01, TLS-ALPN-01, DNS-01), mTLS between gateway and targets, the internal ACME server for targets, and checking or revoking certificates. Use when setting up HTTPS for a host, securing the connection to a target, or debugging TLS."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.10"
+  version: "0.1.11"
 ---
 
 # Certificates
