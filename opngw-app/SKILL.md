@@ -125,13 +125,14 @@ problem comes with line and column. Format and examples: [application-manifest.m
 The manifest accepts `workflow` triggers and `pull_requests: true` previews, but opngw does not
 run them yet.
 
-Scale to zero (ADR-0085, being built: the manifest accepts and checks it): `environments.<env>.
+Scale to zero (ADR-0085): `environments.<env>.
 scale_to_zero: { idle: 15m }` (1m–24h) stops the environment's routed, volume-less `api` and
 `application` components after that long without a request; the next request waits for a cold
 start (503 with `Retry-After: 5` after 30 s). `scale_to_zero: false` on a component keeps it
 running (in-process cron, queue consumers), `true` adds one with volumes or without routes. The
 environment's components stop and wake together; databases and bindings never sleep. Nothing
-written inside a container outside volumes survives a sleep.
+written inside a container outside volumes survives a sleep. State and cold starts per
+environment: `GET /api/v1/tenants/{tenant}/applications/{id}/scale`.
 
 Containers run on runner nodes ([runners.md](https://github.com/benouarets-dev/opngw/blob/main/docs/guides/runners.md)): images pinned by digest, no privileges,
 one private network per application environment (reach other components by name), `start`
