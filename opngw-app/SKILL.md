@@ -231,7 +231,10 @@ SQLite first (ADR-0083 addendum): starter manifests (`POST …/applications` wit
 wizard, `…/applications/detect`) declare `db: { kind: sqlite }`; `starter.database` is `sqlite`
 (default), `postgres` or `none`. Pick `kind: postgres` only for many concurrent writers,
 interactive transactions, row-level security, PostgreSQL features (`jsonb`, extensions,
-`LISTEN`/`NOTIFY`) or an existing PostgreSQL schema; Strata keeps queries portable.
+`LISTEN`/`NOTIFY`) or an existing PostgreSQL schema; Strata keeps queries portable. Go
+components get typed code from the same Strata schema: `strata generate go --out ./db --package
+db` (runtime: package `github.com/benouarets-dev/opngw-sdk/strata`, on the SQLite binding or
+`database/sql` with pgx; `WithTenant` sets `app.tenant_id` for row-level security).
 
 Resources, one per name, created per environment on the first deployment. Buckets, SQLite,
 standalone PostgreSQL, KV namespaces, queues and workflow bindings are bindings: reachable only inside the installation, under the resource's
