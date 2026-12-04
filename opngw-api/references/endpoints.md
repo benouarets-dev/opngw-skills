@@ -91,6 +91,9 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/resume` | Resumes a paused instance; a sleep or retry whose time has passed runs at once. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/retry` | Runs an errored instance again from where it failed: its finished steps are kept, the steps that failed for good after the last finished one run again with fresh attempts (ADR-0087 addendum). `409 not_errored` for any other status. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/terminate` | Ends an instance that has not ended; a call in flight finishes but changes nothing. |  |
+| `GET /tenants/{tenant}/applications/{id}/github-trust` | The application's trust rules for GitHub Actions. |  |
+| `POST /tenants/{tenant}/applications/{id}/github-trust` | Trusts GitHub ID tokens whose `sub` matches the pattern: they are exchanged for deploy tokens that act as the caller, limited to this application. | `TrustInput` |
+| `DELETE /tenants/{tenant}/applications/{id}/github-trust/{rule}` | Removes a trust rule; its deploy tokens stop working at once. |  |
 | `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs` | Recent output of a component's running containers, read from the runner on request (logs are not stored by the control plane). Needs `config:deploy`: output may contain personal data. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs/stream` | Follows a component's output live as server-sent events (`event: line`, JSON [`StreamLine`]): the last 100 lines first, then new ones every two seconds, for at most 30 minutes. An `event: error` with a message ends the stream when the runner can't be reached. Needs `config:deploy` like the logs. |  |
@@ -925,6 +928,11 @@ Fields marked * are required.
 ## TokenInput
 
 - `name`*: 1–100 characters.
+
+## TrustInput
+
+- `environments`: Environments push tokens may deploy (default: every one but previews).
+- `subject`*: Pattern of the `sub` claim: `repo:<owner>/<name>:ref:refs/heads/main`, `repo:<owner>/<name>:ref:refs/tags/v*`, `repo:<owner>/<name>:environment:production` or `repo:<owner>/<name>:pull_request`.
 
 ## UserUpdate
 
