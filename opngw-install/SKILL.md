@@ -94,7 +94,9 @@ the opngw repository's `e2e-devhost.sh`, the end-to-end check of bindings and sc
 disposable Docker host; `E2E_HOST=<ssh host>`, cleans up after itself). The runner pulls only from
 `--allow-registries` (default `localhost:5000,docker.io/library`, comma separated); add e.g.
 `ghcr.io/acme` for prebuilt images. It pins PostgreSQL 16, 17 and 18 by digest
-(`[hosting] postgres_images`); a version it cannot pull is not offered.
+(`[hosting] postgres_images`); a version it cannot pull is not offered. It also pins the
+release's `workerd` image for isolate hosts (`OPNGW_WORKERD_IMAGE` in `.env`, built from the
+agent's repository with `--build`; ADR-0086); without it isolate components do not run.
 
 Hosted applications and builds are tenant code. `install.sh` installs `opngw-firewall.service`
 (`deploy/host/opngw-firewall.sh`, needs iptables and systemd, else it warns): application networks
