@@ -168,7 +168,8 @@ isolate (not a workflow); a routing rule with `action: worker` names it. The run
 Non-2xx or a timeout (60 s) makes the sender retry, so the handler must be idempotent.
 Isolates export `queue(batch, env, ctx)` (Workers' `MessageBatch`: `ack()`, `retry()`,
 `ackAll()`, `retryAll()`); containers use the SDK's `handleOpngw(req, { queue })` /
-`opngw.Invocations{Queue: …}` (Go) / `opngw.Invocations(queue=…)` (Python). At least once; order of sending with `concurrency: 1` and no
+`opngw.Invocations{Queue: …}` (Go) / `opngw.Invocations(queue=…)` (Python) /
+`Invocations::new().queue(…)` (Rust). At least once; order of sending with `concurrency: 1` and no
 retries. Guides: [KV](https://developers.opngw.com/developers/kv),
 [Queues](https://developers.opngw.com/developers/queues).
 
@@ -304,8 +305,16 @@ Python (≥ 3.10, no dependencies): `pip install opngw-sdk`, `env = opngw.from_e
 (exceptions per code: `ObjectNotFoundError`, `KeyNotFoundError`, …; SQLite ints beyond 2^53 as
 strings, `row.get_int`), `opngw.aio` for async twins, and `opngw.Invocations(scheduled=, queue=,
 workflow=)` with `.asgi(app)` / `.wsgi(app)` for cron, queue consumers and workflows (`def` or
-`async def`; `step.do/sleep/sleep_until/wait_for_event` as in Cloudflare Workflows). Durable
-Objects only in isolates (`unsupported_in_containers`).
+`async def`; `step.do/sleep/sleep_until/wait_for_event` as in Cloudflare Workflows). Rust (crate
+`opngw-sdk`, library `opngw`, tokio, MSRV 1.85): `opngw::Env::from_env()?` →
+`env.sqlite/bucket/postgres/kv/queue/workflow/service(name)?`, async calls returning
+`opngw::Error` with `kind()` (`ErrorKind::ObjectNotFound`, `KeyNotFound`, …; `.optional()` for
+`Option`), rows into serde types (`all_as`, `first_as`; big ints read exactly; `first()` is
+`Ok(None)` without rows), `Invocations::new().scheduled(…).queue(…).workflow(Workflow::new(…))`
+with `handle(…)` or `.layer()` for axum/tower (feature `tower`); steps are `step.run` (`do` is a
+keyword), `sleep`, `sleep_until`, `wait_for_event`. Durable Objects only in isolates
+(`unsupported_in_containers`; Rust's `env.durable_object(name)?` hands out the namespace and
+fails on `id_from_name`/`get_by_name`/`stub.fetch`).
 Bindings are per environment, not per component: the application view (`GET …/applications/{id}`)
 says so in each resource's `reach` (`environment`: every component; `isolates`: every
 `kind: isolate` component, Durable Objects; `variables`: only the components in `used_by`) with
