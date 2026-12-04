@@ -128,7 +128,20 @@ health, volumes, preset, or replicas other than 1. SQLite and bucket bindings ar
 objects in `env`; PostgreSQL bindings are not available in isolates yet. Deploying isolates needs
 a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. Check the file offline with `opngw app validate`; every
 problem comes with line and column. Format and examples: [The application manifest](https://developers.opngw.com/developers/applications/manifest).
-The manifest accepts `workflow` triggers, but opngw does not run them yet.
+Cron and workflows on demand (ADR-0087): `triggers: { cron: ["*/15 * * * *"] }` (≤ 8, five
+fields, UTC) on a component with an HTTP port or an isolate; the runner sends `POST
+/.opngw/v1/scheduled` `{"cron", "scheduled_time"}` with `authorization: Bearer
+$OPNGW_INVOCATION_TOKEN` (check it in constant time); an environment with scale to zero wakes
+for it and sleeps 30 s after. `kind: workflow` needs `port` (or `isolate:`), `workflow: { api,
+retries (default 3), timeout }`; it runs only while it has work. The engine calls `POST
+/.opngw/v1/workflow` with `{instance: {id, params}, steps: {<name>: {output}|{attempts}|{error,
+attempts}}}`; answer `{steps: [{name, output}], next: {kind: continue|sleep{name, until}|wait{name,
+event, timeout_ms}|retry{name, error, retries{limit, delay_ms, backoff}}|complete{output}|fail{error}}}`.
+Instances: `POST …/applications/{id}/environments/{env}/workflows/{name}/instances` `{params}`
+(needs `workflow.api`), `GET …/instances[/{instance}]`, `POST …/{instance}/events` `{type,
+payload}`, `POST …/{instance}/terminate`; cron fires `GET …/applications/{id}/triggers`. Runners
+need the agent release with the `Invocations` stream. Guide: [Cron and
+workflows](https://developers.opngw.com/developers/applications/workflows).
 
 Presets (ADR-0101): `preset: nextjs|astro|vinext|angular|static|go|fastapi|hono|express` builds
 without a Dockerfile (generated: Node 22 with the lock file's package manager and the `build`
@@ -156,7 +169,9 @@ or sign-in resources get no previews yet. List environments, previews, URLs and 
 Scale to zero (ADR-0085): `environments.<env>.
 scale_to_zero: { idle: 15m }` (1m–24h) stops the environment's routed, volume-less `api`,
 `application` and `isolate` components after that long without a request; the next request waits for a cold
-start (503 with `Retry-After: 5` after 30 s). `scale_to_zero: false` on a component keeps it
+start (503 with `Retry-After: 5` after 30 s). Sleeping isolates stay loaded, unrouted, in their
+tenant's warm isolate host and wake in milliseconds; the host stops after the runner's
+`--isolate-host-idle` (default 30m) with all its isolates asleep (ADR-0086 addendum). `scale_to_zero: false` on a component keeps it
 running (in-process cron, queue consumers), `true` adds one with volumes or without routes. The
 environment's components stop and wake together; databases and bindings never sleep. Nothing
 written inside a container outside volumes survives a sleep. State and cold starts per
@@ -205,6 +220,7 @@ name in the environment's network (no component may have that name; `opngw…` n
 | `db: { kind: sqlite }` | `${db-url}` (`http://db/v1/databases/<id>/query`; POST JSON `{"sql", "params"}` or `{"batch": […]}`, one transaction per request), `${db-database-id}`, secret `db-token` (bearer token); 1 GiB limit at the start |
 | `db: { kind: postgres, version: "18" }` | Instance `db` (16, 17 or 18) in the environment's network; `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}`, `${db-owner-user}`; secrets `db-url` (application role, row-level security applies), `db-owner-url` (owner, for migrations), `db-password`, `db-owner-password`, `db-superuser-password`; `depends_on: [db]` waits for it; `grants: explicit` gives the application role no rights on the owner's tables, sequences and functions (the migrations grant them); `owner: bypass-rls` lets the owner bypass row-level security (admin commands across tenants; applied on every start) |
 | `db: { kind: postgres, database: orders }` | Binds the tenant's standalone database `orders` (console → Databases): the same values as an own instance except `db-superuser-password`, with `${db-host}` = `db` (the binding); no `version`, `grants` or `owner`. The database can't be deleted while bound |
+| `payments: { kind: service, application: billing, component: api }` | Another application of the tenant (`environment:` defaults to the caller's) without a public route: `http://payments/…` in the environment's network, `env.payments.fetch()` (SDK, RPC `/v1/service/payments/…`), `${payments-url}`; the target gets `x-opngw-caller: <app id>/<env>` and may limit callers with `callers: [shop]` |
 
 Look into a bucket without a key: console → Storage → bucket (folders, upload, download,
 metadata, usage), or `opngw storage ls media/`, `opngw storage cp photo.jpg s3://media/photos/`,

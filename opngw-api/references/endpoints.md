@@ -63,6 +63,11 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses and newest deployment. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/openapi/{component}` | The OpenAPI document of an `api` component as its environment runs it (ADR-0082). |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Instances of a workflow, newest first. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Starts an instance of a workflow (`workflow.api: true`) in an environment's live version. | `InstanceInput` |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}` | One instance with its steps. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/events` | Sends an event to an instance; a step waiting for its type continues with the payload. | `EventInput` |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/terminate` | Ends an instance that has not ended; a call in flight finishes but changes nothing. |  |
 | `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs` | Recent output of a component's running containers, read from the runner on request (logs are not stored by the control plane). Needs `config:deploy`: output may contain personal data. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs/stream` | Follows a component's output live as server-sent events (`event: line`, JSON [`StreamLine`]): the last 100 lines first, then new ones every two seconds, for at most 30 minutes. An `event: error` with a message ends the stream when the runner can't be reached. Needs `config:deploy` like the logs. |  |
@@ -79,6 +84,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `DELETE /tenants/{tenant}/applications/{id}/source` | Disconnects the repository. |  |
 | `GET /tenants/{tenant}/applications/{id}/source` | The repository an application is built from. |  |
 | `PUT /tenants/{tenant}/applications/{id}/source` | Connects (or changes) the repository an application is built from. | `SourceInput` |
+| `GET /tenants/{tenant}/applications/{id}/triggers` | Fires of the application's cron triggers, newest first (the 100 newest per trigger are kept). |  |
 | `DELETE /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Removes a variable value (its default applies again). |  |
 | `PUT /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Sets a variable of one environment. | `VariableInput` |
 | `GET /tenants/{tenant}/github` | GitHub in a tenant: whether the app exists and the installations the caller can use here. |  |
@@ -481,6 +487,11 @@ Fields marked * are required.
 
 - `name`*: Display name (e.g. the target or team).
 
+## EventInput
+
+- `payload`: JSON the waiting step returns (at most 1 MiB).
+- `type`*: The event type the workflow waits for.
+
 ## ExportInput
 
 - `endpoint`*: `https://…` (webhook, OTLP) or `tls://host:port` (syslog).
@@ -515,6 +526,10 @@ Fields marked * are required.
 - `pool_id`*: Target pool of the route.
 - `status`: State of the version (default `draft` for a new version, unchanged for an existing one).
 - `version`: Version the document describes (created if missing); absent = the API itself.
+
+## InstanceInput
+
+- `params`: Parameters the workflow gets as `event.payload` (JSON, at most 1 MiB).
 
 ## InviteInput
 
