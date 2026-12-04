@@ -106,6 +106,31 @@ with `status: queued`; poll `GET …/email/messages/{id}` (`queued`, `deferred`,
 A record reported as `conflict` (another SPF record at the return path) needs a person's decision;
 never replace it on your own.
 
+Enterprise SSO of a directory organization (ADR-0109): save the connection (SAML metadata or OIDC
+issuer), claim and verify the customer's domain, test, then switch it on; or hand the customer's IT
+a setup link instead:
+
+```sh
+SSO_URL="$OPNGW_URL/api/tenants/$TENANT/realms/$REALM/organizations/$ORG/sso"
+jq -n --rawfile xml idp-metadata.xml '{name: "Contoso", config: {protocol: "saml"},
+    saml_metadata: $xml, jit: true, default_roles: ["member"]}' |
+  curl -sf -X PUT "$SSO_URL?api-version=1" \
+    -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @- | jq .service
+jq -n '{domain: "contoso.com"}' | curl -sf -X POST "$SSO_URL/domains?api-version=1" \
+  -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @- |
+  jq '{record_name, record_value}'
+curl -sf -X POST -H "Authorization: Bearer $OPNGW_TOKEN" "$SSO_URL/domains/contoso.com/verify?api-version=1"
+curl -sf -X POST -H "Authorization: Bearer $OPNGW_TOKEN" "$SSO_URL/test?api-version=1" | jq -r .link
+jq -n '{hours: 72}' | curl -sf -X POST "$SSO_URL/setup-links?api-version=1" \
+  -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @- | jq -r .link
+```
+
+Open the test link in a browser; the outcome is `connection.last_test` of `GET $SSO_URL`. Switch
+the connection on with `enabled: true` in the next `PUT` (send the whole connection again; fields
+left out keep their value). `enforcement: "sso_only"` refuses every other sign-in for the verified
+domains — ask a person first. SCIM tokens (`POST $SSO_URL/scim-tokens`, `opngw_dscim_…`) reach only
+`/scim/v2/directory/{org}` of that organization.
+
 ## Rules
 
 - Show what a call will change and get agreement before deploying, rolling back, revoking or deleting,
