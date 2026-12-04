@@ -137,6 +137,11 @@ retries (default 3), timeout }`; it runs only while it has work. The engine call
 /.opngw/v1/workflow` with `{instance: {id, params}, steps: {<name>: {output}|{attempts}|{error,
 attempts}}}`; answer `{steps: [{name, output}], next: {kind: continue|sleep{name, until}|wait{name,
 event, timeout_ms}|retry{name, error, retries{limit, delay_ms, backoff}}|complete{output}|fail{error}}}`.
+The engine counts attempts itself: at most 100 retries per step, at least 1 s between attempts
+(`delay_ms: 0` is 1 s); after the last one the next call carries `{error, attempts}` and the SDK
+throws it (catchable) — answering `retry` for that step again ends the instance `errored` with
+`retries_exhausted: step "<name>" …`. An instance is called at most 10,000 times (`calls` on the
+instance; then `errored`, `invocation_limit: …`); retry or restart resets the count.
 Instances: `POST …/applications/{id}/environments/{env}/workflows/{name}/instances` `{id?,
 params}` (needs `workflow.api`), `GET …/instances[/{instance}]` (`{instance}` = UUID or the id),
 `POST …/{instance}/events` `{type, payload}`, `POST …/{instance}/terminate|pause|resume|restart`,
@@ -286,11 +291,15 @@ replaced by an import of a dump on the console's Databases page or through
 Durable Objects (ADR-0092) are backed up by their runner every 15 minutes when an object changed
 (online, per object; `[hosting] objects_backup_minutes`), kept seven days (the two newest always):
 `GET …/applications/{id}/environments/{environment}/objects` (runner, `available`, last check and
-error, a pending request or restore), `GET …/objects/backups?limit=&cursor=` (`id`, `taken_at`,
+error, a pending backup request, and the last restore `{id, backup, requested_at, state: pending |
+applied | failed, error, finished_at}`), `GET …/objects/backups?limit=&cursor=` (`id`, `taken_at`,
 `files`, `bytes`, `uploaded_bytes`), `POST …/objects/backups` backs up now (within 15 s; the
 backup carries the request's id in `request`). Restore (every change after the backup is lost; ask first):
 `POST …/objects/restore` with `{"backup": "<id>" | "latest", "runner"?}` rolls the environment out
-again and the runner puts the backup in place before the object host starts. When the runner that
+again and the runner puts the backup in place before the object host starts; poll `GET …/objects`
+until `restore.state` is `applied` (agent 0.1.6 on; older runners leave it `pending`). A `failed`
+restore (`restore.error`, e.g. the backup bucket unreachable) fails its deployment at once, the
+environment goes back to its live version with the data it had; request it again. When the runner that
 holds the objects is gone (removed or no longer approved; deployments fail with
 `409 object_storage_unavailable`), the same call moves the environment to `runner` (or the least
 loaded one), `"backup": "none"` starts the objects empty there; while that runner is still

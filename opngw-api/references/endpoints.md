@@ -337,6 +337,18 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/realms/{realm}/organizations/{org}/members` | Members of an organization. People are invited with `invitations` (`organization_id`). |  |
 | `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/members/{user}` | Removes a person from an organization; tokens for it cannot be refreshed. |  |
 | `PUT /tenants/{tenant}/realms/{realm}/organizations/{org}/members/{user}` | Adds a person to an organization or replaces the roles in it. | `RoleIds` |
+| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso` | Deletes the connection; linked people's SSO sessions end, domains and SCIM stay. |  |
+| `GET /tenants/{tenant}/realms/{realm}/organizations/{org}/sso` | The organization's SSO: connection, service provider settings, domains, tokens, links. |  |
+| `PUT /tenants/{tenant}/realms/{realm}/organizations/{org}/sso` | Creates or changes the organization's connection. | `ConnectionInput` |
+| `GET /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/audit` | Audit trail of the organization's SSO and SCIM, newest first. |  |
+| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/domains` | Claims a domain; answers the TXT record to create. | `DomainInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/domains/{domain}` | Gives up a domain. |  |
+| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/domains/{domain}/verify` | Looks for the TXT record and marks the domain verified. |  |
+| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/scim-tokens` | Creates a SCIM token for the organization's provider (shown once). | `ScimTokenInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/scim-tokens/{id}` | Revokes a SCIM token. |  |
+| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/setup-links` | Creates a setup link for the customer's IT (shown once). | `SetupLinkInput` |
+| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/setup-links/{id}` | Revokes a setup link. |  |
+| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/test` | Starts a test sign-in: open the link in a browser. No session or account is created; the outcome is stored as `last_test`. |  |
 | `GET /tenants/{tenant}/realms/{realm}/providers` | Lists this directory's upstream OIDC providers. |  |
 | `POST /tenants/{tenant}/realms/{realm}/providers` | Registers an upstream OIDC provider and seals its client secret. | `ProviderInput` |
 | `DELETE /tenants/{tenant}/realms/{realm}/providers/{provider}` | Removes a provider from the sign-in page and ends its users' federated sessions. |  |
@@ -345,6 +357,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `DELETE /tenants/{tenant}/realms/{realm}/roles/{role}` | Deletes a role; nobody has it any more. |  |
 | `PUT /tenants/{tenant}/realms/{realm}/roles/{role}` | Changes a role (not where it is given); counts from the next token on. | `RoleInput` |
 | `POST /tenants/{tenant}/realms/{realm}/rotate-key` | Replaces the signing key; the old one stays published until its tokens have expired. |  |
+| `GET /tenants/{tenant}/realms/{realm}/sso` | SSO connections of a directory, by name, with the earliest certificate expiry. |  |
 | `GET /tenants/{tenant}/realms/{realm}/users` | People of a user directory. |  |
 | `DELETE /tenants/{tenant}/realms/{realm}/users/{user}` | Deletes a person with everything of them (cannot be undone). |  |
 | `GET /tenants/{tenant}/realms/{realm}/users/{user}` | A person. |  |
@@ -455,6 +468,19 @@ Fields marked * are required.
 - `rules`: Custom firewall rules in order.
 - `waf`
 
+## ConnectionInput
+
+- `attributes`: Directory attribute key → provider attribute or claim.
+- `client_secret`: OIDC client secret: absent = keep, empty = remove, otherwise replace.
+- `config`*: Protocol settings.
+- `default_roles`: Organization roles of every member (tenant only).
+- `enabled`: Use it for discovery and sign-in. A setup link can switch it on after a successful test.
+- `enforcement`
+- `group_roles`: Group → roles (tenant only).
+- `jit`: Create unknown people of the verified domains (tenant only).
+- `name`*: Name shown to people.
+- `saml_metadata`: SAML metadata (XML); fills entity id, sign-on URL and certificates.
+
 ## CreateZoneInput
 
 - `dnssec`: Enable live `DNSSEC` signing (`ECDSAP256SHA256`, generates CSK and `DS` record).
@@ -520,6 +546,10 @@ Fields marked * are required.
 - `content`*: IPv4, IPv6, or a fully qualified CNAME target.
 - `kind`*: `A`, `AAAA`, or `CNAME`. Mail records are deliberately excluded.
 - `name`*: Must be the exact host of a tenant route.
+
+## DomainInput
+
+- `domain`*: E-mail domain, e.g. `contoso.com`.
 
 ## EabKeyRequest
 
@@ -793,6 +823,11 @@ Fields marked * are required.
 - `expression`*: Condition (ADR-0019).
 - `position`: Order (lower first); new rules go last when omitted.
 
+## ScimTokenInput
+
+- `days`: Lifetime in days, 1 to 365 (default 365).
+- `name`*: Name, e.g. "Okta".
+
 ## SecretInput
 
 - `value`*: Up to 64 KiB of text.
@@ -808,6 +843,10 @@ Fields marked * are required.
 - `subject`*: 1–998 characters.
 - `text`: Plain text; `text`, `html` or both.
 - `to`*: Recipients; To, Cc and Bcc together at most `max_recipients` (default 50).
+
+## SetupLinkInput
+
+- `hours`: Hours, 1 to 168 (default 72).
 
 ## SignInInput
 
