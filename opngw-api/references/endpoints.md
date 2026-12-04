@@ -69,10 +69,12 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `PUT /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | Stores a value in a KV namespace. | `ValueInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/openapi/{component}` | The OpenAPI document of an `api` component as its environment runs it (ADR-0082). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues` | The queues of an environment's live version with their state. |  |
-| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/deliveries` | The newest deliveries of a queue, newest first. |  |
-| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/messages` | Messages of a queue in the order they were sent, without leasing them. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}` | A queue of an environment's live version with its state. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/deliveries` | Deliveries of a queue, newest first, a page at a time. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/messages` | Messages of a queue in the order they were sent, without leasing them, a page at a time. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/messages` | Sends a message to a queue. | `MessageInput` |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/purge` | Deletes every message of a queue. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/redrive` | Moves messages from a queue's dead-letter queue back to the queue, visible at once with their attempts reset; messages in flight stay. | `RedriveInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Instances of a workflow, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Starts an instance of a workflow (`workflow.api: true`) in an environment's live version. | `InstanceInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}` | One instance with its steps. |  |
@@ -683,6 +685,10 @@ Fields marked * are required.
 
 - `language`: `en` (default) or `de`.
 - `show`: `true`: no mail, the link is passed on by hand.
+
+## RedriveInput
+
+- `ids`: Message ids of the dead-letter queue (at most 1000); missing: every message, which is refused when other queues share the dead-letter queue.
 
 ## ReplicasInput
 
