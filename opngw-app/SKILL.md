@@ -283,6 +283,19 @@ with `{"at": "<RFC 3339>"}`, or in the console. PostgreSQL can also be exported 
 replaced by an import of a dump on the console's Databases page or through
 `/api/v1/tenants/{tenant}/postgres/{instance}/exports` and `…/imports` (see opngw-operations).
 
+Durable Objects (ADR-0092) are backed up by their runner every 15 minutes when an object changed
+(online, per object; `[hosting] objects_backup_minutes`), kept seven days (the two newest always):
+`GET …/applications/{id}/environments/{environment}/objects` (runner, `available`, last check and
+error, a pending request or restore), `GET …/objects/backups?limit=&cursor=` (`id`, `taken_at`,
+`files`, `bytes`, `uploaded_bytes`), `POST …/objects/backups` backs up now (within 15 s; the
+backup carries the request's id in `request`). Restore (every change after the backup is lost; ask first):
+`POST …/objects/restore` with `{"backup": "<id>" | "latest", "runner"?}` rolls the environment out
+again and the runner puts the backup in place before the object host starts. When the runner that
+holds the objects is gone (removed or no longer approved; deployments fail with
+`409 object_storage_unavailable`), the same call moves the environment to `runner` (or the least
+loaded one), `"backup": "none"` starts the objects empty there; while that runner is still
+approved a move is `409 object_storage_available`. Nothing moves by itself.
+
 Sign-in: `auth: { kind: oidc, directory: Shop, domain: id.shop.example, component: web, redirect:
 /auth/callback, scopes: [shop:api] }` (all optional but `kind`; `domain` lets opngw create the
 directory) gives `${auth-issuer}`, `${auth-client-id}`, `${auth-directory-id}` and the secret

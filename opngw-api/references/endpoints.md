@@ -68,6 +68,10 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | Deletes a key of a KV namespace. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | A value of a KV namespace with its metadata. |  |
 | `PUT /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | Stores a value in a KV namespace. | `ValueInput` |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/objects` | Where an environment's Durable Objects are and how their backups stand (ADR-0092); 404 when the environment never had Durable Objects. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/objects/backups` | Backups of an environment's Durable Objects, newest first (kept seven days, the two newest always). |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/objects/backups` | Backs up an environment's Durable Objects now (ADR-0092): the runner takes the request within 15 seconds and writes a backup that lists its id in `request` (files of objects unchanged since an earlier backup are shared, not uploaded again). |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/objects/restore` | Restores an environment's Durable Objects from a backup (ADR-0092), in place or, when the runner that held them is gone, onto another runner: the request is recorded (and the environment pinned to the new runner), and the latest deployment is rolled out again. The runner stops the object host, puts the backup in place and starts it. Every change after the backup is lost. | `ObjectRestoreInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/openapi/{component}` | The OpenAPI document of an `api` component as its environment runs it (ADR-0082). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues` | The queues of an environment's live version with their state. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}` | A queue of an environment's live version with its state. |  |
@@ -593,6 +597,11 @@ Fields marked * are required.
 
 - `expires_seconds`: Lifetime in seconds (default 300, at most 3600).
 - `key`*
+
+## ObjectRestoreInput
+
+- `backup`: A backup's id, `latest` (the default), or `none`: start the objects empty (only together with a move to another runner).
+- `runner`: The runner to move the objects to; allowed only when the runner that holds them is not an approved runner any more. Left out, such a move goes to the runner with the fewest workloads.
 
 ## ObjectUploadComplete
 

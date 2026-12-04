@@ -102,7 +102,10 @@ host stays warm after all its isolates went to sleep; meanwhile they wake in mil
 Durable Objects (ADR-0091) live in the runner's volume `opngw_objects` (`OPNGW_OBJECTS_VOLUME`,
 mounted at `/var/lib/opngw-objects`): one SQLite file per object under
 `<tenant>/<application>/<environment>/`; an environment with Durable Objects stays on that
-runner. Back the volume up with the host until opngw's own backups of objects exist.
+runner. The runner backs changed objects up online into the runners' backup bucket (ADR-0092;
+needs `[hosting] backup_endpoint`) every `[hosting] objects_backup_minutes` (default 15, `0` =
+on request only), kept seven days; when a runner is lost, remove its node and restore the
+environment onto another runner (`POST …/environments/{environment}/objects/restore`).
 
 Hosted applications and builds are tenant code. `install.sh` installs `opngw-firewall.service`
 (`deploy/host/opngw-firewall.sh`, needs iptables and systemd, else it warns): application networks
