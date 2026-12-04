@@ -800,7 +800,8 @@ Fields marked * are required.
 ## ValueInput
 
 - `base64`
-- `expiration_ttl`: Seconds from now; at least 60.
+- `expiration`: Seconds since the epoch; at least 60 seconds ahead. Not with `expiration_ttl`.
+- `expiration_ttl`: Seconds from now; at least 60. Not with `expiration`.
 - `metadata`: Any JSON value, at most 1024 bytes.
 - `text`
 
