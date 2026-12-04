@@ -52,6 +52,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/applications` | Creates an application from a starter or an imported manifest. | `ApplicationInput` |
 | `POST /tenants/{tenant}/applications/detect` | Suggests a framework preset for a GitHub repository directory (ADR-0101): a checked-in `opngw.yaml` wins; else `package.json`, `go.mod`, `requirements.txt`, `pyproject.toml` and `index.html` decide, and a starter manifest with the preset is returned. | `DetectInput` |
 | `POST /tenants/{tenant}/applications/import` | Creates an application from a GitHub repository: reads its `opngw.yaml` and connects the repository for builds. | `SourceInput` |
+| `POST /tenants/{tenant}/applications/translate` | Translates a Workers project's Wrangler configuration into an `opngw.yaml` without storing anything (ADR-0122 §2): the answer is 200 also when the translation has errors. | `TranslateInput` |
 | `POST /tenants/{tenant}/applications/validate` | Checks a manifest without storing it. | `ManifestInput` |
 | `DELETE /tenants/{tenant}/applications/{id}` | Deletes an application. |  |
 | `GET /tenants/{tenant}/applications/{id}` | An application with its manifest. |  |
@@ -920,6 +921,7 @@ Fields marked * are required.
 
 - `auto_deploy`: Deploy on every push to the branch (only with an installation).
 - `branch`
+- `host`: The route's host of a Workers project whose Wrangler file has no routes (ADR-0122); kept by later deployments.
 - `installation_id`: Read the repository through this GitHub installation of the tenant (instead of a token).
 - `path`
 - `repository`*: HTTPS URL, e.g. `https://github.com/acme/shop`.
@@ -932,6 +934,16 @@ Fields marked * are required.
 ## TokenInput
 
 - `name`*: 1–100 characters.
+
+## TranslateInput
+
+- `branch`
+- `files`: File contents by path relative to the project directory; read are `wrangler.json`, `wrangler.jsonc`, `wrangler.toml`, `package.json` and `.dev.vars.example`.
+- `host`: The route's host when the configuration has no routes (the stand-in for `workers.dev`).
+- `installation_id`
+- `path`
+- `repository`: `https://github.com/<owner>/<repo>` (instead of `files`).
+- `token`: Token for a private repository; not stored.
 
 ## TrustInput
 

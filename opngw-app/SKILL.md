@@ -179,7 +179,22 @@ script; static via BusyBox httpd from `dist`/`build`/`out`/`public`; Go distrole
 `uvicorn main:app`); `build.command` and `start` override the steps, `build.dockerfile` or
 `image` replace the preset. Needs a runner from agent 0.1.6. Without `opngw.yaml`,
 `POST …/applications/detect` `{"repository", "branch", "path", "installation_id"}` suggests a
-preset and returns a starter manifest.
+preset and returns a starter manifest (for a Workers project: preset `wrangler`, kind `isolate`,
+the translation, `framework` and `diagnostics`).
+
+`preset: wrangler` (ADR-0122, on `kind: isolate` and on `kind: workflow` with `isolate:`) is what
+the Wrangler translation writes: a Debian Node 22 build installs, runs the framework's build
+(`build.command`, else the `build` script unless it deploys itself), runs the project's own
+`wrangler deploy --dry-run --outdir` (framework redirects included) and packs `/worker` (main
+module `index.js`) and `/opngw` (static assets with their manifest, D1 migrations). Build
+arguments `WRANGLER_CONFIG`, `WRANGLER_MAIN`, `WRANGLER_ENVS`, `WRANGLER_ASSETS`, `WRANGLER_D1`;
+the control plane adds `OPNGW_ENVIRONMENT`. The runner serves the assets (Cloudflare's
+`html_handling`, `not_found_handling`, `run_worker_first`, `_headers`, `_redirects`, ETags),
+applies D1 migrations before the first request, runs `OPNGW_WORKFLOW_CLASS` (a
+`WorkflowEntrypoint`) for workflow components and gives the names in `OPNGW_JSON_VARS` as JSON
+values. Any resource isolates reach can carry `binding: DB`: its name in `env` (a JavaScript
+identifier, unique; default the resource name). D1 `withSession`, KV bulk `get` work; R2
+multipart, D1 `dump()` and service binding RPC throw `unsupported_in_opngw`.
 
 Live (ADR-0102): `GET …/applications/{id}/logs/stream?environment=&component=` is a server-sent
 event stream (`event: line` JSON `{component, replica, stream, time, text}`, last 100 lines
