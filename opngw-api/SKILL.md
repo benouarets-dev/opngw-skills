@@ -83,13 +83,16 @@ jq -n '{environment: "production"}' |
 
 Runtime logs (`GET …/applications/{id}/logs`) need `config:deploy`; output may contain personal data.
 
-Email sending (ADR-0108; `503` without `[email]`): add a domain, publish the records of its DNS
-plan (DKIM, return-path SPF; DMARC only where none exists; never anything at the apex), verify,
-then create a sending key bound to From addresses or domains and send with it:
+Email sending (ADR-0108; `503` without `[email]`): add a domain as a zone plus an optional
+subdomain (`{"zone": "example.com", "subdomain": "mail"}`; empty subdomain = the zone itself, next
+to its current mail provider), publish the records of its DNS plan (DKIM, return-path SPF; DMARC
+only where none applies; never anything at the apex), verify, then create a sending key bound to
+From addresses or domains and send with it. `existing` lists the zone's records of other providers
+(Microsoft 365, Google Workspace, Cloudflare, …): they stay as they are, never suggest changing them.
 
 ```sh
 EMAIL_URL="$OPNGW_URL/api/tenants/$TENANT/email"
-jq -n '{domain: "example.com"}' | curl -sf -X POST "$EMAIL_URL/domains?api-version=1" \
+jq -n '{zone: "example.com"}' | curl -sf -X POST "$EMAIL_URL/domains?api-version=1" \
   -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @- | jq .records
 curl -sf -X POST -H "Authorization: Bearer $OPNGW_TOKEN" "$EMAIL_URL/domains/example.com/verify?api-version=1" |
   jq '{status, records: [.records[] | {purpose, status, detail}]}'
@@ -108,8 +111,9 @@ never replace it on your own.
 
 Email routing (ADR-0111; `503` without `[email.routing]`): receive mail at a verified sending
 domain. `PUT $EMAIL_URL/routing/domains/example.com {"enabled": true}` returns the MX records
-(`routing_mx`); changing a domain's MX replaces its current mail provider, so ask before telling
-anyone to do it. `POST …/routing/destinations {"address"}` sends a verification mail; forwarding
+(`routing_mx`). When another provider already receives the domain's mail, that answers
+`409 foreign_mx`: receive at a subdomain instead (`{"enabled": true, "subdomain": "in"}`, rules at
+`…@in.example.com`); `takeover_apex: true` replaces the current provider, so ask before using it. `POST …/routing/destinations {"address"}` sends a verification mail; forwarding
 starts only after a person confirms it. Rules: `POST …/routing/rules {"domain", "match": "address"
 | "catch_all", "local_part", "action": "forward" | "drop" | "worker", "destinations": [...],
 "worker": {application_id, environment, component}}` (subaddressing `user+tag@` → `user@` is on by

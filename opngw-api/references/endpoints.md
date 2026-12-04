@@ -593,7 +593,9 @@ Fields marked * are required.
 
 ## EmailDomainInput
 
-- `domain`*: The domain mail is sent from, e.g. `example.com` or `mail.example.com`.
+- `domain`: The full domain instead of `zone` and `subdomain` (its zone is taken to be the domain).
+- `subdomain`: Labels in front of the zone, e.g. `mail` for `mail.example.com`; empty or missing for the zone itself.
+- `zone`: The DNS zone, e.g. `example.com`.
 
 ## EmailKeyInput
 
@@ -862,6 +864,8 @@ Fields marked * are required.
 
 - `enabled`*: Receive mail for the domain (it must be a verified sending domain).
 - `subaddressing`: `user+tag@` reaches the rule of `user@` (default `true`).
+- `subdomain`: Receive at `<subdomain>.<domain>` (e.g. `mail`); empty for the sending domain itself. Default: the current setting, else the domain itself.
+- `takeover_apex`: Receive at a name whose MX records point at another provider (e.g. Microsoft 365). Without it such a name is refused with `409 foreign_mx`: opngw never takes a domain's mail over by default.
 
 ## RuleInput
 
