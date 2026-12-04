@@ -113,6 +113,13 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/github/repositories` | Repositories for the repository picker: those of the organization's installations and of the caller's own, each tagged with its source. |  |
 | `GET /tenants/{tenant}/managed-routes` | Routes of the tenant's live applications, as the gateway serves them. |  |
 
+## billing
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/billing` | Usage of the tenant and its organization in the current period; with billing on also plan, quotas, dunning state and payment method. |  |
+| `GET /tenants/{tenant}/billing/usage` | Usage totals of the tenant per period, newest first. |  |
+
 ## configuration
 
 | Endpoint | Purpose | Body |

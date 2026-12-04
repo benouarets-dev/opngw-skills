@@ -145,6 +145,19 @@ passphrase percent-encoded in `x-transfer-passphrase`) need the console session 
 `__Host-opngw_session` and the console's `Origin`); management tokens are refused. Deploy the
 applications again after an import.
 
+## Usage and billing
+
+- Usage of the current period (UTC month), tenant and organization, with daily series:
+  `GET /api/v1/tenants/{tenant}/billing`; totals per period: `…/billing/usage?months=6`. Requests and
+  bandwidth (response bytes out) come from the gateways' usage reports.
+- With billing on (platform console → Billing), the same view carries plan, quotas, dunning `state`
+  and `payment_method_ready`. `402 billing_read_only` on a change means the organization has an
+  overdue invoice (read-only or suspended; suspended tenants are not served by the gateways, nothing
+  is deleted); `402 plan_limit` on `POST …/routes` means the plan's route limit. Pay or add a payment
+  method in the console (Settings → Usage & billing); invoices:
+  `GET /api/v1/organizations/{org}/billing/invoices`. Never ask for card data: payment methods are
+  only entered on Stripe's or Mollie's hosted pages.
+
 ## Data protection
 
 - Retention per tenant (`GET /api/v1/tenants/{tenant}/retention`): traffic 14 days, security events
