@@ -162,7 +162,7 @@ consumer per queue. The runner sends `POST /.opngw/v1/queue` `{"version": 1, "qu
 "retry": [{id, delay_seconds}]}` (ids in neither are acknowledged; any non-2xx retries the batch).
 Isolates export `queue(batch, env, ctx)` (Workers' `MessageBatch`: `ack()`, `retry()`,
 `ackAll()`, `retryAll()`); containers use the SDK's `handleOpngw(req, { queue })` /
-`opngw.Invocations{Queue: …}`. At least once; order of sending with `concurrency: 1` and no
+`opngw.Invocations{Queue: …}` (Go) / `opngw.Invocations(queue=…)` (Python). At least once; order of sending with `concurrency: 1` and no
 retries. Guides: [KV](https://developers.opngw.com/developers/kv),
 [Queues](https://developers.opngw.com/developers/queues).
 
@@ -266,7 +266,15 @@ With bindings or PostgreSQL every component also gets `OPNGW_BINDINGS_URL`
 (`http://opngw-bindings`, the SDK endpoint: no credentials needed), `OPNGW_BINDINGS`
 (`{"<name>": {"kind", …}}`, PostgreSQL with `host`, `port`, `database`, `user`) and
 `OPNGW_BINDING_<NAME>_PASSWORD` per PostgreSQL resource (runners from agent 0.1.5). Prefer
-`@opngw/sdk` (`env.<name>`) over hand-written calls; the contract is ADR-0083 (bindings RPC v1).
+the SDK over hand-written calls; the contract is ADR-0083 (bindings RPC v1). TypeScript:
+`@opngw/sdk` (`env.<name>`). Go: `github.com/benouarets-dev/opngw-sdk` (`opngw.FromEnv()`).
+Python (≥ 3.10, no dependencies): `pip install opngw-sdk`, `env = opngw.from_env()` →
+`env.sqlite/bucket/postgres/kv/queue/workflow/service(name)` with the Go SDK's semantics
+(exceptions per code: `ObjectNotFoundError`, `KeyNotFoundError`, …; SQLite ints beyond 2^53 as
+strings, `row.get_int`), `opngw.aio` for async twins, and `opngw.Invocations(scheduled=, queue=,
+workflow=)` with `.asgi(app)` / `.wsgi(app)` for cron, queue consumers and workflows (`def` or
+`async def`; `step.do/sleep/sleep_until/wait_for_event` as in Cloudflare Workflows). Durable
+Objects only in isolates (`unsupported_in_containers`).
 Bindings are per environment, not per component: the application view (`GET …/applications/{id}`)
 says so in each resource's `reach` (`environment`: every component; `isolates`: every
 `kind: isolate` component, Durable Objects; `variables`: only the components in `used_by`) with
