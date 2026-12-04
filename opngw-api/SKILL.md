@@ -1,6 +1,6 @@
 ---
 name: opngw-api
-description: "Automate opngw through its management API: authentication, conventions, errors and the endpoint list for pools, APIs, routes, API keys, directories, firewall, deployments, certificates, hosted applications, buckets, databases, logs and audit. Use when opngw.yaml is not enough, for example to create API keys from a script, set application secrets, deploy, roll back, restore or read logs."
+description: "Automate opngw through its management API: authentication, conventions, errors and the endpoint list for pools, APIs, routes, API keys, directories, firewall, deployments, certificates, hosted applications, buckets, databases, email sending, logs and audit. Use when opngw.yaml is not enough, for example to create API keys from a script, set application secrets, deploy, roll back, restore or read logs."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
   version: "0.1.12"
@@ -82,6 +82,29 @@ jq -n '{environment: "production"}' |
 ```
 
 Runtime logs (`GET …/applications/{id}/logs`) need `config:deploy`; output may contain personal data.
+
+Email sending (ADR-0108; `503` without `[email]`): add a domain, publish the records of its DNS
+plan (DKIM, return-path SPF; DMARC only where none exists; never anything at the apex), verify,
+then create a sending key bound to From addresses or domains and send with it:
+
+```sh
+EMAIL_URL="$OPNGW_URL/api/tenants/$TENANT/email"
+jq -n '{domain: "example.com"}' | curl -sf -X POST "$EMAIL_URL/domains?api-version=1" \
+  -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @- | jq .records
+curl -sf -X POST -H "Authorization: Bearer $OPNGW_TOKEN" "$EMAIL_URL/domains/example.com/verify?api-version=1" |
+  jq '{status, records: [.records[] | {purpose, status, detail}]}'
+jq -n '{name: "shop", allowed_from: ["noreply@example.com"]}' |
+  curl -sf -X POST "$EMAIL_URL/keys?api-version=1" \
+    -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @- | jq -r .secret
+jq -n '{from: "Shop <noreply@example.com>", to: ["mara@customer.example"], subject: "Hi", text: "Hello"}' |
+  curl -sf -X POST "$EMAIL_URL/messages?api-version=1" -H "Authorization: Bearer $OPNGW_MAIL_KEY" \
+    -H "Idempotency-Key: welcome-42" -H "Content-Type: application/json" -d @-
+```
+
+A sending key (`opngw_mail_…`) reaches only `…/email/messages` of its tenant. A send answers `202`
+with `status: queued`; poll `GET …/email/messages/{id}` (`queued`, `deferred`, `sent`, `failed`).
+A record reported as `conflict` (another SPF record at the return path) needs a person's decision;
+never replace it on your own.
 
 ## Rules
 

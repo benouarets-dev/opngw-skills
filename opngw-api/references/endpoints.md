@@ -207,6 +207,22 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/postgres/{instance}/upgrades` | Plans an upgrade to the configured image of the instance's major version: an export first, then the new image on the same volume; if it does not come up, the old image runs again. | `PostgresUpgradeInput` |
 | `DELETE /tenants/{tenant}/postgres/{instance}/upgrades/{upgrade}` | Cancels a planned upgrade that has not started. |  |
 
+## email
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/email/domains` | The tenant's sending domains. |  |
+| `POST /tenants/{tenant}/email/domains` | Adds a sending domain: generates its DKIM key (sealed in the vault) and returns the DNS plan. Sending from it starts once `verify` finds the required records. | `EmailDomainInput` |
+| `DELETE /tenants/{tenant}/email/domains/{domain}` | Removes a sending domain and its DKIM key; waiting messages from it fail. Its DNS records stay until they are removed at the DNS provider. |  |
+| `GET /tenants/{tenant}/email/domains/{domain}` | A sending domain with its DNS plan and the result of the last check. |  |
+| `POST /tenants/{tenant}/email/domains/{domain}/verify` | Looks up every record of the DNS plan. The domain sends while every required record (DKIM and the return path's SPF) is found; a failed check stops sending until the records are back. |  |
+| `GET /tenants/{tenant}/email/keys` | The tenant's sending keys (without secrets). |  |
+| `POST /tenants/{tenant}/email/keys` | Creates a sending key bound to From domains or addresses; the secret is not shown again. | `EmailKeyInput` |
+| `DELETE /tenants/{tenant}/email/keys/{id}` | Revokes a sending key. |  |
+| `GET /tenants/{tenant}/email/messages` | The tenant's messages, newest first (a sending key sees its own only). |  |
+| `POST /tenants/{tenant}/email/messages` | Sends a message: checks From, recipients and limits, queues it and answers at once (202); the worker signs it with the domain's DKIM key and hands it to the relay. The delivery status is at `GET …/email/messages/{id}`. With an `Idempotency-Key` header, the same request within 24 hours returns the first message (200, `Idempotent-Replayed: true`) instead of sending again. | `SendInput` |
+| `GET /tenants/{tenant}/email/messages/{id}` | A message's delivery status (a sending key sees its own only). |  |
+
 ## firewall
 
 | Endpoint | Purpose | Body |
@@ -509,6 +525,16 @@ Fields marked * are required.
 
 - `name`*: Display name (e.g. the target or team).
 
+## EmailDomainInput
+
+- `domain`*: The domain mail is sent from, e.g. `example.com` or `mail.example.com`.
+
+## EmailKeyInput
+
+- `allowed_from`*: 1–20 domains or addresses on the tenant's sending domains.
+- `application_id`: Ties the key to an application of the tenant (shown in the console and the audit log).
+- `name`*: 1–100 characters.
+
 ## EventInput
 
 - `payload`: JSON the waiting step returns (at most 1 MiB).
@@ -770,6 +796,18 @@ Fields marked * are required.
 ## SecretInput
 
 - `value`*: Up to 64 KiB of text.
+
+## SendInput
+
+- `bcc`: Receive the message without appearing in its headers.
+- `cc`: Copies, in the headers.
+- `from`*: `noreply@example.com` or `Shop <noreply@example.com>`, on a verified sending domain of the tenant (and allowed for the sending key).
+- `headers`: Extra headers: `X-…` (except `X-Opngw-…`), `List-Unsubscribe`, `List-Unsubscribe-Post`, `In-Reply-To`, `References`.
+- `html`: HTML; with `text`, a multipart/alternative message.
+- `reply_to`: Where replies go.
+- `subject`*: 1–998 characters.
+- `text`: Plain text; `text`, `html` or both.
+- `to`*: Recipients; To, Cc and Bcc together at most `max_recipients` (default 50).
 
 ## SignInInput
 
