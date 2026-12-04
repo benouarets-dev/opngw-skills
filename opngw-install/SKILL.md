@@ -99,6 +99,10 @@ release's `workerd` image for isolate hosts (`OPNGW_WORKERD_IMAGE` in `.env`, bu
 agent's repository with `--build`; ADR-0086); without it isolate components do not run.
 `OPNGW_ISOLATE_HOST_IDLE` in `.env` (default `30m`, `0` = at once) is how long a tenant's isolate
 host stays warm after all its isolates went to sleep; meanwhile they wake in milliseconds.
+Durable Objects (ADR-0091) live in the runner's volume `opngw_objects` (`OPNGW_OBJECTS_VOLUME`,
+mounted at `/var/lib/opngw-objects`): one SQLite file per object under
+`<tenant>/<application>/<environment>/`; an environment with Durable Objects stays on that
+runner. Back the volume up with the host until opngw's own backups of objects exist.
 
 Hosted applications and builds are tenant code. `install.sh` installs `opngw-firewall.service`
 (`deploy/host/opngw-firewall.sh`, needs iptables and systemd, else it warns): application networks
