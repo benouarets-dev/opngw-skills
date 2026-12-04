@@ -137,9 +137,14 @@ retries (default 3), timeout }`; it runs only while it has work. The engine call
 /.opngw/v1/workflow` with `{instance: {id, params}, steps: {<name>: {output}|{attempts}|{error,
 attempts}}}`; answer `{steps: [{name, output}], next: {kind: continue|sleep{name, until}|wait{name,
 event, timeout_ms}|retry{name, error, retries{limit, delay_ms, backoff}}|complete{output}|fail{error}}}`.
-Instances: `POST …/applications/{id}/environments/{env}/workflows/{name}/instances` `{params}`
-(needs `workflow.api`), `GET …/instances[/{instance}]`, `POST …/{instance}/events` `{type,
-payload}`, `POST …/{instance}/terminate`; cron fires `GET …/applications/{id}/triggers`. Runners
+Instances: `POST …/applications/{id}/environments/{env}/workflows/{name}/instances` `{id?,
+params}` (needs `workflow.api`), `GET …/instances[/{instance}]` (`{instance}` = UUID or the id),
+`POST …/{instance}/events` `{type, payload}`, `POST …/{instance}/terminate|pause|resume|restart`;
+cron fires `GET …/applications/{id}/triggers`. From code (ADR-0091): a `kind: workflow` resource
+(below) — `env.flow.create({ id, params })`, `get(id)` → `status()` (Cloudflare's `queued`,
+`running`, `waiting`, `paused`, `waitingForPause`, `complete`, `errored`, `terminated`),
+`pause()`, `resume()`, `terminate()`, `restart()`, `sendEvent({ type, payload })`; ids 1–100 of
+`[A-Za-z0-9_-]`, unique per workflow (`409 instance_exists`). Runners
 need the agent release with the `Invocations` stream. Guide: [Cron and
 workflows](https://developers.opngw.com/developers/applications/workflows).
 Queue consumers (ADR-0090): `triggers: { queues: [jobs] }` or `[{ queue, batch_size (1–100, 10),
@@ -222,7 +227,7 @@ interactive transactions, row-level security, PostgreSQL features (`jsonb`, exte
 `LISTEN`/`NOTIFY`) or an existing PostgreSQL schema; Strata keeps queries portable.
 
 Resources, one per name, created per environment on the first deployment. Buckets, SQLite,
-standalone PostgreSQL, KV namespaces and queues are bindings: reachable only inside the installation, under the resource's
+standalone PostgreSQL, KV namespaces, queues and workflow bindings are bindings: reachable only inside the installation, under the resource's
 name in the environment's network (no component may have that name; `opngw…` names are reserved):
 
 | Resource | Gives |
@@ -233,6 +238,7 @@ name in the environment's network (no component may have that name; `opngw…` n
 | `db: { kind: postgres, database: orders }` | Binds the tenant's standalone database `orders` (console → Databases): the same values as an own instance except `db-superuser-password`, with `${db-host}` = `db` (the binding); no `version`, `grants` or `owner`. The database can't be deleted while bound |
 | `config: { kind: kv }` | KV namespace like Workers KV (own database, 1 GiB): `env.config.get/getWithMetadata/put/delete/list` (SDK, RPC `/v1/kv/config/…`); strongly consistent, `cacheTtl` (≥ 30 s) caches on the runner; keys ≤ 512 B, values ≤ 2 MiB, metadata ≤ 1 KiB JSON, expiration ≥ 60 s; no variables or secrets. Browse: `…/environments/{env}/kv/config/keys|values/{key}` |
 | `jobs: { kind: queue, delivery_delay: 0s, retention: 4d }` | Queue like Cloudflare Queues (the environment's queues share one database): `env.jobs.send(body, { contentType, delaySeconds })`, `sendBatch` (≤ 100 messages, 256 KiB; a message ≤ 128 KiB), pull consumers `pull()` / `ack()`; consumed by a component's `triggers.queues`; state and deliveries `…/environments/{env}/queues[/{name}[/deliveries|messages|purge|redrive]]` (messages and deliveries paged by `cursor`; `redrive` moves dead letters back) |
+| `flow: { kind: workflow, workflow: checkout }` | Starts and steers instances of the manifest's workflow component `checkout` from code (ADR-0091): `env.flow.create/createBatch/get` (SDK, RPC `/v1/workflow/flow/instances[/{id}[/pause\|resume\|terminate\|restart\|events]]`), in containers and isolates; no `workflow.api` needed; the binding counts as the workflow's trigger. The proxy reaches the control plane's bindings API (`[hosting.bindings] control`) through the gateways with the environment's workflows token, a generated secret no component gets |
 | `payments: { kind: service, application: billing, component: api }` | Another application of the tenant (`environment:` defaults to the caller's) without a public route: `http://payments/…` in the environment's network, `env.payments.fetch()` (SDK, RPC `/v1/service/payments/…`), `${payments-url}`; the target gets `x-opngw-caller: <app id>/<env>` and may limit callers with `callers: [shop]` |
 
 Look into a bucket without a key: console → Storage → bucket (folders, upload, download,

@@ -290,6 +290,8 @@ postgres_images = { "18" = "docker.io/library/postgres:18-alpine@sha256:00000000
 address = "gateway:7443"         # the gateways' bindings listener ([listener] bindings_address)
 storage = "storage:9000"         # S3 API of the storage node, as the gateways reach it
 database = "database:9100"       # SQLite query API of the database node
+control = "control:8447"         # the control plane's bindings API as the gateways reach it (workflow bindings, ADR-0091)
+control_listen = "0.0.0.0:8447"  # where the control plane serves it (inside the installation, never published)
 
 [[platform_route]]               # the gateway serves the consoles itself (no other proxy)
 host = "app.example.com"

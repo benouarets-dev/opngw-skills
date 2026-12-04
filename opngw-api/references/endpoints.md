@@ -79,6 +79,9 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Starts an instance of a workflow (`workflow.api: true`) in an environment's live version. | `InstanceInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}` | One instance with its steps. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/events` | Sends an event to an instance; a step waiting for its type continues with the payload. | `EventInput` |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/pause` | Pauses an instance: the engine does not call it until it is resumed; a call in flight finishes first (`state` is `waitingForPause` meanwhile). |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/restart` | Starts an instance again from its first step with its params (also after it ended); its steps and events are dropped. Refused with `409 busy` while a call holds it. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/resume` | Resumes a paused instance; a sleep or retry whose time has passed runs at once. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}/terminate` | Ends an instance that has not ended; a call in flight finishes but changes nothing. |  |
 | `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs` | Recent output of a component's running containers, read from the runner on request (logs are not stored by the control plane). Needs `config:deploy`: output may contain personal data. |  |
@@ -541,6 +544,7 @@ Fields marked * are required.
 
 ## InstanceInput
 
+- `id`: The instance's id (1–100 characters of `[A-Za-z0-9_-]`, unique per workflow and environment); default: its UUID.
 - `params`: Parameters the workflow gets as `event.payload` (JSON, at most 1 MiB).
 
 ## InviteInput
