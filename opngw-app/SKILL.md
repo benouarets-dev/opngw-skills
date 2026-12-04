@@ -160,6 +160,12 @@ concurrency (1–10, 1) }]` on a component with an HTTP port or an isolate (not 
 consumer per queue. The runner sends `POST /.opngw/v1/queue` `{"version": 1, "queue", "messages":
 [{id, timestamp, attempts, content_type, body}]}` with the invocation token; answer `{"ack": [id],
 "retry": [{id, delay_seconds}]}` (ids in neither are acknowledged; any non-2xx retries the batch).
+Email handlers (ADR-0111): `triggers: { email: true }` on a component with an HTTP port or an
+isolate (not a workflow); a routing rule with `action: worker` names it. The runner sends `POST
+/.opngw/v1/email` with the invocation token and `{"version": 1, "from", "to", "subject", "text",
+"html", "headers", "attachments", "raw" (base64), "auth"}`; answer `{}` or `{"reject": reason}`,
+`{"forward": [{to, headers}]}` (verified destinations only), `{"reply": [{subject, text, html}]}`.
+Non-2xx or a timeout (60 s) makes the sender retry, so the handler must be idempotent.
 Isolates export `queue(batch, env, ctx)` (Workers' `MessageBatch`: `ack()`, `retry()`,
 `ackAll()`, `retryAll()`); containers use the SDK's `handleOpngw(req, { queue })` /
 `opngw.Invocations{Queue: …}` (Go) / `opngw.Invocations(queue=…)` (Python). At least once; order of sending with `concurrency: 1` and no

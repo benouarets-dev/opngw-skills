@@ -1,6 +1,6 @@
 ---
 name: opngw-api
-description: "Automate opngw through its management API: authentication, conventions, errors and the endpoint list for pools, APIs, routes, API keys, directories, firewall, deployments, certificates, hosted applications, buckets, databases, email sending, logs and audit. Use when opngw.yaml is not enough, for example to create API keys from a script, set application secrets, deploy, roll back, restore or read logs."
+description: "Automate opngw through its management API: authentication, conventions, errors and the endpoint list for pools, APIs, routes, API keys, directories, firewall, deployments, certificates, hosted applications, buckets, databases, email sending and routing, logs and audit. Use when opngw.yaml is not enough, for example to create API keys from a script, set application secrets, deploy, roll back, restore or read logs."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
   version: "0.1.12"
@@ -105,6 +105,16 @@ A sending key (`opngw_mail_…`) reaches only `…/email/messages` of its tenant
 with `status: queued`; poll `GET …/email/messages/{id}` (`queued`, `deferred`, `sent`, `failed`).
 A record reported as `conflict` (another SPF record at the return path) needs a person's decision;
 never replace it on your own.
+
+Email routing (ADR-0111; `503` without `[email.routing]`): receive mail at a verified sending
+domain. `PUT $EMAIL_URL/routing/domains/example.com {"enabled": true}` returns the MX records
+(`routing_mx`); changing a domain's MX replaces its current mail provider, so ask before telling
+anyone to do it. `POST …/routing/destinations {"address"}` sends a verification mail; forwarding
+starts only after a person confirms it. Rules: `POST …/routing/rules {"domain", "match": "address"
+| "catch_all", "local_part", "action": "forward" | "drop" | "worker", "destinations": [...],
+"worker": {application_id, environment, component}}` (subaddressing `user+tag@` → `user@` is on by
+default). `GET …/routing/activity?outcome=` and `…/routing/metrics?days=` show what happened,
+never contents.
 
 Enterprise SSO of a directory organization (ADR-0109): save the connection (SAML metadata or OIDC
 issuer), claim and verify the customer's domain, test, then switch it on; or hand the customer's IT

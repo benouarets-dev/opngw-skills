@@ -231,6 +231,26 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/email/messages` | Sends a message: checks From, recipients and limits, queues it and answers at once (202); the worker signs it with the domain's DKIM key and hands it to the relay. The delivery status is at `GET …/email/messages/{id}`. With an `Idempotency-Key` header, the same request within 24 hours returns the first message (200, `Idempotent-Replayed: true`) instead of sending again. | `SendInput` |
 | `GET /tenants/{tenant}/email/messages/{id}` | A message's delivery status (a sending key sees its own only). |  |
 
+## email-routing
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/email/routing/activity` | The activity log of routed mail (kept 30 days). |  |
+| `GET /tenants/{tenant}/email/routing/destinations` | The tenant's destination addresses. |  |
+| `POST /tenants/{tenant}/email/routing/destinations` | Adds a destination address and sends it a verification mail (through the send queue, from `opngw-verify@` the tenant's first verified routing domain). Mail is forwarded to it only after someone confirmed the link in that mail. | `DestinationInput` |
+| `DELETE /tenants/{tenant}/email/routing/destinations/{id}` | Removes a destination address; rules that name it forward to it no longer. |  |
+| `POST /tenants/{tenant}/email/routing/destinations/{id}/resend` | Sends a pending destination a new verification mail (at most once a minute); the old link stops working. |  |
+| `GET /tenants/{tenant}/email/routing/domains` | The tenant's sending domains with their routing. |  |
+| `GET /tenants/{tenant}/email/routing/domains/{domain}` | The routing of one domain. |  |
+| `PUT /tenants/{tenant}/email/routing/domains/{domain}` | Turns receiving on or off for a verified sending domain. The domain's MX records decide whether mail arrives; `verify` checks them. | `RoutingDomainInput` |
+| `POST /tenants/{tenant}/email/routing/domains/{domain}/verify` | Looks up the domain's MX records: `active` once every planned mail host is there and no other. |  |
+| `GET /tenants/{tenant}/email/routing/metrics` | Metrics of routed mail: received, forwarded, dropped, rejected, handled by an application, failed and bounced, per day. |  |
+| `GET /tenants/{tenant}/email/routing/rules` | The tenant's rules (of one domain), by domain and address. |  |
+| `POST /tenants/{tenant}/email/routing/rules` | Creates a rule: an address or the catch-all of a routing domain, and what happens to its mail. Forward rules name destination addresses of the tenant (mail goes only to confirmed ones); worker rules name a component with `triggers.email: true`. | `RuleInput` |
+| `DELETE /tenants/{tenant}/email/routing/rules/{id}` | Removes a rule. |  |
+| `GET /tenants/{tenant}/email/routing/rules/{id}` | One rule. |  |
+| `PUT /tenants/{tenant}/email/routing/rules/{id}` | Replaces a rule (its domain stays). | `RuleInput` |
+
 ## firewall
 
 | Endpoint | Purpose | Body |
@@ -515,6 +535,10 @@ Fields marked * are required.
 
 - `dns_provider_id`*
 - `records`*
+
+## DestinationInput
+
+- `address`*: The inbox mail is forwarded to.
 
 ## DetectInput
 
@@ -829,6 +853,11 @@ Fields marked * are required.
 - `waiting_room`: Waiting room for traffic peaks: `{"max_active_users": 500, "new_users_per_minute": 100}`.
 - `wasm_plugins`: `proxy-wasm` plugins executed on request/response headers (M13).
 - `websockets`: Forward WebSocket upgrades; with CORS only allowed origins may connect.
+
+## RoutingDomainInput
+
+- `enabled`*: Receive mail for the domain (it must be a verified sending domain).
+- `subaddressing`: `user+tag@` reaches the rule of `user@` (default `true`).
 
 ## RuleInput
 
