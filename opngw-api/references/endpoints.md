@@ -61,7 +61,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}/events` | Follows a deployment as server-sent events: `event: deployment` with the deployment, its containers and its builds (status and the end of each build's output) whenever something changes, until it is finished (succeeded, failed or superseded) or 30 minutes passed. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
-| `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses and newest deployment. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses, newest deployment and the runner that holds their Durable Objects. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/cron` | The cron triggers of an environment's live version, with the next time each fires and its newest fire. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv` | The KV namespaces of an environment's live version. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/keys` | Keys of a KV namespace by prefix, in the order of their bytes. |  |

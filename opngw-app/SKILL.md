@@ -259,6 +259,13 @@ With bindings or PostgreSQL every component also gets `OPNGW_BINDINGS_URL`
 (`{"<name>": {"kind", …}}`, PostgreSQL with `host`, `port`, `database`, `user`) and
 `OPNGW_BINDING_<NAME>_PASSWORD` per PostgreSQL resource (runners from agent 0.1.5). Prefer
 `@opngw/sdk` (`env.<name>`) over hand-written calls; the contract is ADR-0083 (bindings RPC v1).
+Bindings are per environment, not per component: the application view (`GET …/applications/{id}`)
+says so in each resource's `reach` (`environment`: every component; `isolates`: every
+`kind: isolate` component, Durable Objects; `variables`: only the components in `used_by`) with
+`reachable_by`, and each component lists what it can reach in `reaches`; Durable Object resources
+carry `class_name` and `component`, workflow resources `workflow`. `GET …/applications/{id}/environments`
+shows each environment's `object_storage` (`runner`, `runner_name`, `available`, `directory` in
+the runner's `objects` volume), `null` before its first deployment with Durable Objects.
 
 Browse and query a SQLite database (console or API, audited, read-only unless `"write": true`,
 which needs `config:deploy`): `GET …/databases/{id}/editor/tables`,
