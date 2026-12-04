@@ -105,7 +105,11 @@ mounted at `/var/lib/opngw-objects`): one SQLite file per object under
 runner. The runner backs changed objects up online into the runners' backup bucket (ADR-0092;
 needs `[hosting] backup_endpoint`) every `[hosting] objects_backup_minutes` (default 15, `0` =
 on request only), kept seven days; when a runner is lost, remove its node and restore the
-environment onto another runner (`POST …/environments/{environment}/objects/restore`).
+environment onto another runner (`POST …/environments/{environment}/objects/restore`). The runner
+makes each namespace directory itself, mode `0577` (workerd writes, the runner only reads while
+the host runs); a restore moves replaced namespaces to `.opngw-replaced.<namespace>` next to them.
+`.opngw-stale-*` directories (owned by 65534, from agents before 0.1.6) are old replaced data the
+runner cannot delete: remove them as root when no longer needed.
 
 Hosted applications and builds are tenant code. `install.sh` installs `opngw-firewall.service`
 (`deploy/host/opngw-firewall.sh`, needs iptables and systemd, else it warns): application networks
