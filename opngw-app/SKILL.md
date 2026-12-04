@@ -438,6 +438,19 @@ superseded; `--app <name|id>` replaces the link in pipelines (with `OPNGW_TOKEN`
 data. An application with a connected repository deploys the `opngw.yaml` of its branch, so
 `deploy` does not store the local file then.
 
+A Workers project (`wrangler.jsonc`, `wrangler.json` or `wrangler.toml`, no `opngw.yaml`; ADR-0122,
+guide [Deploy a Workers project](https://developers.opngw.com/developers/applications/workers))
+needs no manifest: `opngw link` and `opngw deploy` send the Wrangler file (with `package.json` and
+`.dev.vars.example`) to the dry run `POST …/applications/translate`, print the diagnostics grouped
+by level with key path and docs link, stop on any error (exit 1, nothing stored or deployed) and
+otherwise deploy the translation without writing a file. A deployment the control plane refuses
+(`422 wrangler_unsupported`) is printed the same way.
+
+```sh
+opngw translate --host web.example.com       # opngw.yaml it deploys with + diagnostics; writes nothing
+opngw translate --write                      # keep it as ./opngw.yaml (then it wins over wrangler.*)
+```
+
 Every organization has an image registry on `registry.<domain>` (guide [Image registry](https://developers.opngw.com/developers/registry)): images are
 `registry.<domain>/<organization-slug>/<path>:<tag>`. People never type a password or token: run
 `opngw registry setup registry.<domain>` once (opngw becomes docker's credential helper
