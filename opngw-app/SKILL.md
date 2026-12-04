@@ -142,6 +142,17 @@ Instances: `POST …/applications/{id}/environments/{env}/workflows/{name}/insta
 payload}`, `POST …/{instance}/terminate`; cron fires `GET …/applications/{id}/triggers`. Runners
 need the agent release with the `Invocations` stream. Guide: [Cron and
 workflows](https://developers.opngw.com/developers/applications/workflows).
+Queue consumers (ADR-0090): `triggers: { queues: [jobs] }` or `[{ queue, batch_size (1–100, 10),
+max_wait (0–60s, 5s), retries (0–100, 3), retry_delay (0–12h, 0), dead_letter: <queue>,
+concurrency (1–10, 1) }]` on a component with an HTTP port or an isolate (not a workflow); one
+consumer per queue. The runner sends `POST /.opngw/v1/queue` `{"version": 1, "queue", "messages":
+[{id, timestamp, attempts, content_type, body}]}` with the invocation token; answer `{"ack": [id],
+"retry": [{id, delay_seconds}]}` (ids in neither are acknowledged; any non-2xx retries the batch).
+Isolates export `queue(batch, env, ctx)` (Workers' `MessageBatch`: `ack()`, `retry()`,
+`ackAll()`, `retryAll()`); containers use the SDK's `handleOpngw(req, { queue })` /
+`opngw.Invocations{Queue: …}`. At least once; order of sending with `concurrency: 1` and no
+retries. Guides: [KV](https://developers.opngw.com/developers/kv),
+[Queues](https://developers.opngw.com/developers/queues).
 
 Presets (ADR-0101): `preset: nextjs|astro|vinext|angular|static|go|fastapi|hono|express` builds
 without a Dockerfile (generated: Node 22 with the lock file's package manager and the `build`
@@ -210,8 +221,8 @@ wizard, `…/applications/detect`) declare `db: { kind: sqlite }`; `starter.data
 interactive transactions, row-level security, PostgreSQL features (`jsonb`, extensions,
 `LISTEN`/`NOTIFY`) or an existing PostgreSQL schema; Strata keeps queries portable.
 
-Resources, one per name, created per environment on the first deployment. Buckets, SQLite and
-standalone PostgreSQL are bindings: reachable only inside the installation, under the resource's
+Resources, one per name, created per environment on the first deployment. Buckets, SQLite,
+standalone PostgreSQL, KV namespaces and queues are bindings: reachable only inside the installation, under the resource's
 name in the environment's network (no component may have that name; `opngw…` names are reserved):
 
 | Resource | Gives |
@@ -220,6 +231,8 @@ name in the environment's network (no component may have that name; `opngw…` n
 | `db: { kind: sqlite }` | `${db-url}` (`http://db/v1/databases/<id>/query`; POST JSON `{"sql", "params"}` or `{"batch": […]}`, one transaction per request), `${db-database-id}`, secret `db-token` (bearer token); 1 GiB limit at the start |
 | `db: { kind: postgres, version: "18" }` | Instance `db` (16, 17 or 18) in the environment's network; `${db-host}`, `${db-port}`, `${db-database}`, `${db-user}`, `${db-owner-user}`; secrets `db-url` (application role, row-level security applies), `db-owner-url` (owner, for migrations), `db-password`, `db-owner-password`, `db-superuser-password`; `depends_on: [db]` waits for it; `grants: explicit` gives the application role no rights on the owner's tables, sequences and functions (the migrations grant them); `owner: bypass-rls` lets the owner bypass row-level security (admin commands across tenants; applied on every start) |
 | `db: { kind: postgres, database: orders }` | Binds the tenant's standalone database `orders` (console → Databases): the same values as an own instance except `db-superuser-password`, with `${db-host}` = `db` (the binding); no `version`, `grants` or `owner`. The database can't be deleted while bound |
+| `config: { kind: kv }` | KV namespace like Workers KV (own database, 1 GiB): `env.config.get/getWithMetadata/put/delete/list` (SDK, RPC `/v1/kv/config/…`); strongly consistent, `cacheTtl` (≥ 30 s) caches on the runner; keys ≤ 512 B, values ≤ 2 MiB, metadata ≤ 1 KiB JSON, expiration ≥ 60 s; no variables or secrets. Browse: `…/environments/{env}/kv/config/keys|values/{key}` |
+| `jobs: { kind: queue, delivery_delay: 0s, retention: 4d }` | Queue like Cloudflare Queues (the environment's queues share one database): `env.jobs.send(body, { contentType, delaySeconds })`, `sendBatch` (≤ 100 messages, 256 KiB; a message ≤ 128 KiB), pull consumers `pull()` / `ack()`; consumed by a component's `triggers.queues`; state and deliveries `…/environments/{env}/queues[/{name}/deliveries|messages|purge]` |
 | `payments: { kind: service, application: billing, component: api }` | Another application of the tenant (`environment:` defaults to the caller's) without a public route: `http://payments/…` in the environment's network, `env.payments.fetch()` (SDK, RPC `/v1/service/payments/…`), `${payments-url}`; the target gets `x-opngw-caller: <app id>/<env>` and may limit callers with `callers: [shop]` |
 
 Look into a bucket without a key: console → Storage → bucket (folders, upload, download,

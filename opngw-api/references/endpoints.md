@@ -62,7 +62,17 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}/events` | Follows a deployment as server-sent events: `event: deployment` with the deployment, its containers and its builds (status and the end of each build's output) whenever something changes, until it is finished (succeeded, failed or superseded) or 30 minutes passed. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses and newest deployment. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv` | The KV namespaces of an environment's live version. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/keys` | Keys of a KV namespace by prefix, in the order of their bytes. |  |
+| `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | Deletes a key of a KV namespace. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | A value of a KV namespace with its metadata. |  |
+| `PUT /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | Stores a value in a KV namespace. | `ValueInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/openapi/{component}` | The OpenAPI document of an `api` component as its environment runs it (ADR-0082). |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues` | The queues of an environment's live version with their state. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/deliveries` | The newest deliveries of a queue, newest first. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/messages` | Messages of a queue in the order they were sent, without leasing them. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/messages` | Sends a message to a queue. | `MessageInput` |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/purge` | Deletes every message of a queue. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Instances of a workflow, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Starts an instance of a workflow (`workflow.api: true`) in an environment's live version. | `InstanceInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}` | One instance with its steps. |  |
@@ -564,6 +574,12 @@ Fields marked * are required.
 
 - `manifest`*: `opngw.yaml` text.
 
+## MessageInput
+
+- `body`*
+- `content_type`: `json` (default), `text` or `bytes`.
+- `delay_seconds`: 0–43200.
+
 ## ObjectLinkInput
 
 - `expires_seconds`: Lifetime in seconds (default 300, at most 3600).
@@ -770,6 +786,13 @@ Fields marked * are required.
 
 - `disabled`*: A disabled account cannot sign in; its sessions and tokens end.
 - `display_name`*: Name.
+
+## ValueInput
+
+- `base64`
+- `expiration_ttl`: Seconds from now; at least 60.
+- `metadata`: Any JSON value, at most 1024 bytes.
+- `text`
 
 ## VariableInput
 
