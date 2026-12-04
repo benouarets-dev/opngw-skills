@@ -59,7 +59,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the manifest to an environment (read again from the connected repository). | `DeployInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
-| `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}/events` | Follows a deployment as server-sent events: `event: deployment` with the deployment, its containers and its builds (status and the end of each build's output) whenever something changes, and `event: build_output` (`{ build, component, reset, text, truncated, capped }`: append `text`, or replace on `reset`) with the output of running builds as it arrives (from runners that send it), until the deployment is finished (succeeded, failed or superseded) or 30 minutes passed. |  |
+| `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}/events` | Follows a deployment as server-sent events: `event: deployment` with the deployment, its containers and its builds (status and the end of each build's output) whenever something changes, and `event: build_output` ([`BuildOutputEvent`]) with the output of running builds as it arrives (from runners that send it), until the deployment is finished (succeeded, failed or superseded) or 30 minutes passed. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses, newest deployment and the runner that holds their Durable Objects. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/cron` | The cron triggers of an environment's live version, with the next time each fires and its newest fire. |  |
@@ -182,7 +182,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/databases/{id}/editor/schemas` | The schemas of a SQLite database: `main`. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables` | Tables and views of a SQLite database. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}` | A SQLite table with its columns. |  |
-| `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}/rows` | A page of a SQLite table's rows, ordered by its primary key (or row id). |  |
+| `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}/rows` | A page of a SQLite table's rows, ordered by its primary key (or row id), with the columns' declared types. |  |
 | `POST /tenants/{tenant}/databases/{id}/restore` | Restores a database to a point in time from its backups; the database node applies it within seconds. Every change after that time is lost (it stays in older backups for a while). | `RestoreInput` |
 | `GET /tenants/{tenant}/databases/{id}/tokens` | The tokens of a database (without secrets). |  |
 | `POST /tenants/{tenant}/databases/{id}/tokens` | Creates a token; the response holds the secret, which is not shown again. | `TokenInput` |
@@ -192,11 +192,11 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `DELETE /tenants/{tenant}/postgres/{instance}` | Removes a standalone database: its runner stops it. The body confirms with its name. Backups stay for their seven days; the data volume stays on the runner. A database that an environment binds cannot be removed (`409 in_use`). | `PostgresDeleteInput` |
 | `GET /tenants/{tenant}/postgres/{instance}` | One instance. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/connection` | The database, roles and passwords of a standalone database. Audited; needs `config:deploy`. |  |
-| `POST /tenants/{tenant}/postgres/{instance}/editor/query` | Runs one statement on a PostgreSQL instance: in `BEGIN READ ONLY` and rolled back unless `write`; as the application role unless `role: owner` (never the superuser). | `QueryInput` |
+| `POST /tenants/{tenant}/postgres/{instance}/editor/query` | Runs one statement on a PostgreSQL instance: in `BEGIN READ ONLY` and rolled back unless `write` (refused with `403 read_only` when it would write, as on SQLite); as the application role unless `role: owner` (never the superuser). | `QueryInput` |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/schemas` | The schemas of a PostgreSQL instance (system schemas left out). |  |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/tables` | Tables, views and materialized, foreign and partitioned tables of a PostgreSQL schema (`public` without `schema`). |  |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/tables/{schema}/{table}` | A PostgreSQL table with its columns. |  |
-| `GET /tenants/{tenant}/postgres/{instance}/editor/tables/{schema}/{table}/rows` | A page of a PostgreSQL table's rows, ordered by its primary key when it has one. |  |
+| `GET /tenants/{tenant}/postgres/{instance}/editor/tables/{schema}/{table}/rows` | A page of a PostgreSQL table's rows, ordered by its primary key (or physical position), with the columns' declared types. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/exports` | Exports the database in `pg_dump`'s custom format without interrupting it. The export runs on the instance's runner; poll the job and download the file within seven days. Gives all data away, so it needs `config:deploy` like a restore. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/exports/{job}/download` | Downloads a finished export (`application/octet-stream`, `pg_restore` reads it), named `<application>-<environment>-<resource>-<time>.dump`. Audited. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/imports` | Replaces the database with a dump: the body is the file, raw (`application/octet-stream`, at most 10 GiB), either `pg_dump -Fc` (custom format) or plain SQL. It is stored first; the import then runs on the instance's runner as the owner role into a new database that replaces the old one only if it succeeded. The state before stays reachable through a point-in-time restore. |  |
@@ -337,18 +337,6 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/realms/{realm}/organizations/{org}/members` | Members of an organization. People are invited with `invitations` (`organization_id`). |  |
 | `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/members/{user}` | Removes a person from an organization; tokens for it cannot be refreshed. |  |
 | `PUT /tenants/{tenant}/realms/{realm}/organizations/{org}/members/{user}` | Adds a person to an organization or replaces the roles in it. | `RoleIds` |
-| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso` | Deletes the connection; linked people's SSO sessions end, domains and SCIM stay. |  |
-| `GET /tenants/{tenant}/realms/{realm}/organizations/{org}/sso` | The organization's SSO: connection, service provider settings, domains, tokens, links. |  |
-| `PUT /tenants/{tenant}/realms/{realm}/organizations/{org}/sso` | Creates or changes the organization's connection. | `ConnectionInput` |
-| `GET /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/audit` | Audit trail of the organization's SSO and SCIM, newest first. |  |
-| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/domains` | Claims a domain; answers the TXT record to create. | `DomainInput` |
-| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/domains/{domain}` | Gives up a domain. |  |
-| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/domains/{domain}/verify` | Looks for the TXT record and marks the domain verified. |  |
-| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/scim-tokens` | Creates a SCIM token for the organization's provider (shown once). | `ScimTokenInput` |
-| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/scim-tokens/{id}` | Revokes a SCIM token. |  |
-| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/setup-links` | Creates a setup link for the customer's IT (shown once). | `SetupLinkInput` |
-| `DELETE /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/setup-links/{id}` | Revokes a setup link. |  |
-| `POST /tenants/{tenant}/realms/{realm}/organizations/{org}/sso/test` | Starts a test sign-in: open the link in a browser. No session or account is created; the outcome is stored as `last_test`. |  |
 | `GET /tenants/{tenant}/realms/{realm}/providers` | Lists this directory's upstream OIDC providers. |  |
 | `POST /tenants/{tenant}/realms/{realm}/providers` | Registers an upstream OIDC provider and seals its client secret. | `ProviderInput` |
 | `DELETE /tenants/{tenant}/realms/{realm}/providers/{provider}` | Removes a provider from the sign-in page and ends its users' federated sessions. |  |
@@ -357,7 +345,6 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `DELETE /tenants/{tenant}/realms/{realm}/roles/{role}` | Deletes a role; nobody has it any more. |  |
 | `PUT /tenants/{tenant}/realms/{realm}/roles/{role}` | Changes a role (not where it is given); counts from the next token on. | `RoleInput` |
 | `POST /tenants/{tenant}/realms/{realm}/rotate-key` | Replaces the signing key; the old one stays published until its tokens have expired. |  |
-| `GET /tenants/{tenant}/realms/{realm}/sso` | SSO connections of a directory, by name, with the earliest certificate expiry. |  |
 | `GET /tenants/{tenant}/realms/{realm}/users` | People of a user directory. |  |
 | `DELETE /tenants/{tenant}/realms/{realm}/users/{user}` | Deletes a person with everything of them (cannot be undone). |  |
 | `GET /tenants/{tenant}/realms/{realm}/users/{user}` | A person. |  |
@@ -468,19 +455,6 @@ Fields marked * are required.
 - `rules`: Custom firewall rules in order.
 - `waf`
 
-## ConnectionInput
-
-- `attributes`: Directory attribute key → provider attribute or claim.
-- `client_secret`: OIDC client secret: absent = keep, empty = remove, otherwise replace.
-- `config`*: Protocol settings.
-- `default_roles`: Organization roles of every member (tenant only).
-- `enabled`: Use it for discovery and sign-in. A setup link can switch it on after a successful test.
-- `enforcement`
-- `group_roles`: Group → roles (tenant only).
-- `jit`: Create unknown people of the verified domains (tenant only).
-- `name`*: Name shown to people.
-- `saml_metadata`: SAML metadata (XML); fills entity id, sign-on URL and certificates.
-
 ## CreateZoneInput
 
 - `dnssec`: Enable live `DNSSEC` signing (`ECDSAP256SHA256`, generates CSK and `DS` record).
@@ -546,10 +520,6 @@ Fields marked * are required.
 - `content`*: IPv4, IPv6, or a fully qualified CNAME target.
 - `kind`*: `A`, `AAAA`, or `CNAME`. Mail records are deliberately excluded.
 - `name`*: Must be the exact host of a tenant route.
-
-## DomainInput
-
-- `domain`*: E-mail domain, e.g. `contoso.com`.
 
 ## EabKeyRequest
 
@@ -823,11 +793,6 @@ Fields marked * are required.
 - `expression`*: Condition (ADR-0019).
 - `position`: Order (lower first); new rules go last when omitted.
 
-## ScimTokenInput
-
-- `days`: Lifetime in days, 1 to 365 (default 365).
-- `name`*: Name, e.g. "Okta".
-
 ## SecretInput
 
 - `value`*: Up to 64 KiB of text.
@@ -843,10 +808,6 @@ Fields marked * are required.
 - `subject`*: 1–998 characters.
 - `text`: Plain text; `text`, `html` or both.
 - `to`*: Recipients; To, Cc and Bcc together at most `max_recipients` (default 50).
-
-## SetupLinkInput
-
-- `hours`: Hours, 1 to 168 (default 72).
 
 ## SignInInput
 
