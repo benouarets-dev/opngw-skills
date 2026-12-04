@@ -192,8 +192,8 @@ Previews (ADR-0100): with automatic deployment on and an environment `pull_reque
 pull request against the connected branch deploys its head (with the head's `opngw.yaml`) as
 `<env>-pr-<n>`, served on `pr-<n>-<host>` for each route host (one wildcard DNS record covers
 them; wildcard routes have no preview); closing or merging removes it, forks are never deployed.
-A preview copies the base environment's asked secrets and variables; apps with buckets or
-sign-in resources get no previews yet. List environments, previews, URLs and deployments with
+A preview copies the base environment's asked secrets and variables; every resource of a preview
+is its own (no resource kind blocks previews). List environments, previews, URLs and deployments with
 `GET …/applications/{id}/environments`; remove one with `DELETE …/applications/{id}/previews/{n}`;
 open one without GitHub with `PUT …/applications/{id}/previews/{n}` `{"branch", "base"?, "title"?,
 "images"?}` (stored manifest, `config:deploy`).
@@ -213,6 +213,19 @@ fails with the reason (the next push retries). At most 10 previews with branches
 mode, status (`pending`/`copying`/`ready`/`failed`/`removing`), `source_environment`,
 `branched_at`, message. Closing the preview deletes its SQLite branches (and KV/queues) and drops
 PostgreSQL branches before the environment goes (then their backups).
+
+Buckets and sign-in in previews (ADR-0120 addendum): each opngw `kind: bucket` gets its own bucket
+and key; `branch: empty` (default) or `branch: copy` (server-side copy of the base's current
+objects before the release step, at most 1 GiB and 10,000 objects; `schema` is refused). A
+`kind: oidc` resource gets `branch: empty` (default: an own empty user directory
+`<directory>-<app>-pr-<n>` on `pr-<n>-<app>-<base directory host>`, sign-up/passwords/MFA policy
+of the base, no people) or `branch: shared` (an own client in the base directory; real accounts
+sign in to unreviewed code — only for trusted authors); `copy` is refused. Redirect URIs are the
+preview's hosts. Durable Objects, KV, queues and workflow instances of a preview are its own and
+empty. The environments view lists buckets and sign-in under `resources` (with `target`, the
+preview's bucket/directory/client, and `bytes` copied). Closing the preview deletes its buckets
+with objects and keys, its directory or client, workflow instances and object records; runners
+on agent 0.1.6 remove its volumes (PostgreSQL's after its backups are deleted).
 
 Scale to zero (ADR-0085): `environments.<env>.
 scale_to_zero: { idle: 15m }` (1m–24h) stops the environment's routed, volume-less `api`,
