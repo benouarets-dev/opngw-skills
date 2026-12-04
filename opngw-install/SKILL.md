@@ -97,6 +97,8 @@ disposable Docker host; `E2E_HOST=<ssh host>`, cleans up after itself). The runn
 (`[hosting] postgres_images`); a version it cannot pull is not offered. It also pins the
 release's `workerd` image for isolate hosts (`OPNGW_WORKERD_IMAGE` in `.env`, built from the
 agent's repository with `--build`; ADR-0086); without it isolate components do not run.
+`OPNGW_ISOLATE_HOST_IDLE` in `.env` (default `30m`, `0` = at once) is how long a tenant's isolate
+host stays warm after all its isolates went to sleep; meanwhile they wake in milliseconds.
 
 Hosted applications and builds are tenant code. `install.sh` installs `opngw-firewall.service`
 (`deploy/host/opngw-firewall.sh`, needs iptables and systemd, else it warns): application networks
