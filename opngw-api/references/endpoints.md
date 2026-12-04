@@ -96,6 +96,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/metrics` | Health of an environment's live version: containers per component as the runner reports them, and scale to zero with its cold starts. |  |
 | `POST /tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore` | Restores an environment's PostgreSQL resource to a point in time (ADR-0070): the request is recorded and the environment's latest deployment is rolled out again; the runner stops the instance, rebuilds its data from the backups, and the instance recovers to that time. Every change after it is lost. | `PostgresRestoreInput` |
 | `DELETE /tenants/{tenant}/applications/{id}/previews/{number}` | Removes the preview of a pull request by hand (it also goes when the pull request closes). |  |
+| `PUT /tenants/{tenant}/applications/{id}/previews/{number}` | Opens or updates the preview `number` by hand, without a pull request: what the GitHub App does for an opened pull request, with the application's stored manifest (ADR-0120). Its database branches are made from the base environment at the first call. | `PreviewOpenInput` |
 | `GET /tenants/{tenant}/applications/{id}/replicas` | Replicas per environment and component: from the manifest and set without a commit. |  |
 | `PUT /tenants/{tenant}/applications/{id}/replicas` | Sets the replicas of a component in an environment without a commit (ADR-0082). The live version changes right away; later deployments keep the override until it is removed. | `ReplicasInput` |
 | `GET /tenants/{tenant}/applications/{id}/scale` | Environments of an application that scale to zero, with their state. |  |
@@ -731,6 +732,13 @@ Fields marked * are required.
 
 - `at`: When to start (RFC 3339, within 30 days); default now.
 - `confirm`*: The resource or database name, typed by the person: the database restarts.
+
+## PreviewOpenInput
+
+- `base`: The branch it would go into (default: the default branch); its environment is where the preview's database branches come from.
+- `branch`*: The branch it shows; builds read it from the application's repository.
+- `images`: Ready images by component (no build for them), as for a deployment.
+- `title`
 
 ## ProviderInput
 
