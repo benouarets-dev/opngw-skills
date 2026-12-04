@@ -139,8 +139,10 @@ attempts}}}`; answer `{steps: [{name, output}], next: {kind: continue|sleep{name
 event, timeout_ms}|retry{name, error, retries{limit, delay_ms, backoff}}|complete{output}|fail{error}}}`.
 Instances: `POST …/applications/{id}/environments/{env}/workflows/{name}/instances` `{id?,
 params}` (needs `workflow.api`), `GET …/instances[/{instance}]` (`{instance}` = UUID or the id),
-`POST …/{instance}/events` `{type, payload}`, `POST …/{instance}/terminate|pause|resume|restart`;
-cron fires `GET …/applications/{id}/triggers`. From code (ADR-0091): a `kind: workflow` resource
+`POST …/{instance}/events` `{type, payload}`, `POST …/{instance}/terminate|pause|resume|restart`,
+`POST …/{instance}/retry` (an `errored` one again from its failed step), `GET …/{instance}/history`
+(what happened, paged by `cursor`); cron fires `GET …/applications/{id}/triggers`, configured
+triggers with their next fire `GET …/environments/{env}/cron`. From code (ADR-0091): a `kind: workflow` resource
 (below) — `env.flow.create({ id, params })`, `get(id)` → `status()` (Cloudflare's `queued`,
 `running`, `waiting`, `paused`, `waitingForPause`, `complete`, `errored`, `terminated`),
 `pause()`, `resume()`, `terminate()`, `restart()`, `sendEvent({ type, payload })`; ids 1–100 of
