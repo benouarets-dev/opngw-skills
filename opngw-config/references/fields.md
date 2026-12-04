@@ -43,7 +43,7 @@ Schema: `mode` (`off`, `monitor`, `block`) and `document` (inline OpenAPI 3.x) o
 | `host` | Exact host or `*.example.com`; absent = any |
 | **`prefix`** | Path prefix, whole segments |
 | **`pool`** | Pool name |
-| **`access`** | `public: true`, or `api_key: { scopes: [] }`, `oauth: { directory: name, scopes: [], permissions: [], organization: false }`, `mtls: { subjects: [] }` (consumer client certificates), and/or `zero_trust: { directory: name, emails: [], email_domains: [], groups: [], roles: [], allowed_cidrs: [], require_mfa: false, session_ttl_seconds: 28800, login_url }` (identity-aware proxy with signed `opngw_zt` cookie); all configured methods, scopes and permissions are required |
+| **`access`** | `public: true`, or `api_key: { scopes: [] }`, `oauth: { directory: name, scopes: [], permissions: [], organization: false }`, `mtls: { subjects: [] }` (consumer client certificates), and/or `zero_trust: { directory: name, emails: [], email_domains: [], groups: [], roles: [], allowed_cidrs: [], require_mfa: false, session_ttl_seconds: 3600, login_url }` (identity-aware proxy with signed `opngw_zt` cookie; browsers sign in at the user directory with code flow + PKCE unless `login_url` is set; sessions end when the person is disabled, deleted or deprovisioned — ADR-0112); all configured methods, scopes and permissions are required (`zero_trust` replaces the others, only `mtls` is added) |
 | `strip_prefix` | Remove the prefix before forwarding (`false`) |
 | `rate_limits` | Up to 5: `key` (`ip`, `credential`, `route`), `requests`, `window_seconds` (≤ 86400) |
 | `quotas` | Up to 3: `key`, `requests`, `period` (`day`, `month`) |
