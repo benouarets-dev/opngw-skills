@@ -99,6 +99,9 @@ release's `workerd` image for isolate hosts (`OPNGW_WORKERD_IMAGE` in `.env`, bu
 agent's repository with `--build`; ADR-0086); without it isolate components do not run.
 `OPNGW_ISOLATE_HOST_IDLE` in `.env` (default `30m`, `0` = at once) is how long a tenant's isolate
 host stays warm after all its isolates went to sleep; meanwhile they wake in milliseconds.
+`OPNGW_CLASS_HOST_IDLE` (default `30m`, at least 10 s) is how long a Durable Object class host of a
+container component keeps running while its environment sleeps (it starts again for an event or
+15 s before an alarm; agent 0.1.6, ADR-0121 §2).
 Durable Objects (ADR-0091) live in the runner's volume `opngw_objects` (`OPNGW_OBJECTS_VOLUME`,
 mounted at `/var/lib/opngw-objects`): one SQLite file per object under
 `<tenant>/<application>/<environment>/`; an environment with Durable Objects stays on that

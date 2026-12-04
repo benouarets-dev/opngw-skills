@@ -232,7 +232,10 @@ scale_to_zero: { idle: 15m }` (1m–24h) stops the environment's routed, volume-
 `application` and `isolate` components after that long without a request; the next request waits for a cold
 start (503 with `Retry-After: 5` after 30 s). Sleeping isolates stay loaded, unrouted, in their
 tenant's warm isolate host and wake in milliseconds; the host stops after the runner's
-`--isolate-host-idle` (default 30m) with all its isolates asleep (ADR-0086 addendum). `scale_to_zero: false` on a component keeps it
+`--isolate-host-idle` (default 30m) with all its isolates asleep (ADR-0086 addendum). A container
+component's Durable Object class host stays while asleep, stops after the runner's
+`--class-host-idle` (default 30m) without events, and starts again for an event or 15 s before an
+alarm (ADR-0121 §2). `scale_to_zero: false` on a component keeps it
 running (in-process cron, queue consumers), `true` adds one with volumes or without routes. The
 environment's components stop and wake together; databases and bindings never sleep. Nothing
 written inside a container outside volumes survives a sleep. State and cold starts per
