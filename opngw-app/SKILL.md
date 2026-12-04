@@ -249,10 +249,17 @@ SQLite first (ADR-0083 addendum): starter manifests (`POST …/applications` wit
 wizard, `…/applications/detect`) declare `db: { kind: sqlite }`; `starter.database` is `sqlite`
 (default), `postgres` or `none`. Pick `kind: postgres` only for many concurrent writers,
 interactive transactions, row-level security, PostgreSQL features (`jsonb`, extensions,
-`LISTEN`/`NOTIFY`) or an existing PostgreSQL schema; Strata keeps queries portable. Go
-components get typed code from the same Strata schema: `strata generate go --out ./db --package
-db` (runtime: package `github.com/benouarets-dev/opngw-sdk/strata`, on the SQLite binding or
-`database/sql` with pgx; `WithTenant` sets `app.tenant_id` for row-level security).
+`LISTEN`/`NOTIFY`) or an existing PostgreSQL schema; Strata keeps queries portable (docs:
+https://strata.opngw.com). Relations (`many(t, { through: joinTable })` for many-to-many) load
+with `db.query.<t>.findMany({ with })`; upserts are `onConflictDoUpdate`/`onConflictDoNothing`;
+`db.batch([...])` is one request (one transaction) on the SQLite binding; portable defaults
+`defaultGenerator("uuidv7" | "ulid" | "nanoid" | "uuid" | "now")` run in TS and Go (`$defaultFn`
+is TS-only). Go components get typed code from the same schema: `strata generate go --out ./db
+--package db` (runtime: package `github.com/benouarets-dev/opngw-sdk/strata`, on the SQLite
+binding or `database/sql` with pgx): `db.<T>Rel.<R>.With(…)` loads relations,
+`strata.Select(ctx, strata.From(q.T).LeftJoinRel(…), …)` joins into your struct,
+`q.T.Upsert(ctx, v, db.<T>On<Cols>.DoUpdate(…))`, `q.Batch()` … `Run(ctx)`, `json().goType("pkg.T",
+"import/path")` types JSON columns; `WithTenant` sets `app.tenant_id` for row-level security.
 
 Resources, one per name, created per environment on the first deployment. Buckets, SQLite,
 standalone PostgreSQL, KV namespaces, queues and workflow bindings are bindings: reachable only inside the installation, under the resource's
