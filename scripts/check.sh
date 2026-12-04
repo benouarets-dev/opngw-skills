@@ -96,8 +96,8 @@ stop_app_and_restart() {
   wait_for sh -c "curl -s --cacert .opngw/ca.pem -H '$key' '$gateway/api/me' | grep -q unauthorized"
 }
 
-node_app() { pnpm install --silent --ignore-workspace && exec node server.mjs; }
-python_app() { exec uv run -q server.py; }
+node_app() { pnpm install --silent --ignore-workspace --frozen-lockfile && exec node server.mjs; }
+python_app() { exec uv run --locked -q server.py; }
 go_app() { go build -o app . && exec ./app; }
 
 smoke node node_app
@@ -106,7 +106,7 @@ smoke go go_app
 # The sign-in starters of `opngw-auth` need a user directory and a browser; here they are built.
 echo "sign-in starter: nextjs"
 cp -R "$ROOT/opngw-auth/assets/nextjs" "$WORK/sign-in-nextjs"
-(cd "$WORK/sign-in-nextjs" && pnpm install --silent --ignore-workspace && pnpm exec next typegen >/dev/null \
+(cd "$WORK/sign-in-nextjs" && pnpm install --silent --ignore-workspace --frozen-lockfile && pnpm exec next typegen >/dev/null \
   && pnpm exec tsc --noEmit && NEXT_TELEMETRY_DISABLED=1 pnpm -s build >build.log 2>&1) || { cat "$WORK/sign-in-nextjs/build.log" >&2; exit 1; }
 echo "sign-in starter: go"
 cp -R "$ROOT/opngw-auth/assets/go" "$WORK/sign-in-go"
