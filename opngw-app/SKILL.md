@@ -328,6 +328,18 @@ with `handle(…)` or `.layer()` for axum/tower (feature `tower`); steps are `st
 keyword), `sleep`, `sleep_until`, `wait_for_event`. Durable Objects only in isolates
 (`unsupported_in_containers`; Rust's `env.durable_object(name)?` hands out the namespace and
 fails on `id_from_name`/`get_by_name`/`stub.fetch`).
+In every SDK: bucket versions (ADR-0107: `versionId`/`VersionID`/`version_id` on get and head,
+`deleteVersion`, `listVersions` by key with a cursor, the version id on put/head); the identity
+verifier (`verifyIdentity`/`identityOf` + `remoteIdentityKeys` in TS, `opngw.VerifyIdentity` +
+`RemoteIdentityKeys` in Go, `opngw.verify_identity` + `RemoteIdentityKeys` in Python,
+`opngw::identity::verify_identity` (feature `identity`) in Rust; tested against the gateway's
+format); `meta.last_row_id` exact (TS `number | string`, as Strata's `RowId`, no cast). Local
+development and tests: the dev runtime (`@opngw/sdk/dev` `startDevRuntime`, Go module
+`…/opngw-sdk/dev` `dev.Start`, `opngw.dev.Runtime`, Rust feature `dev` `opngw::dev::Runtime`):
+SQLite files/memory, buckets with versions, KV with TTL, queues with consumers/retries/DLQ,
+workflows, cron, service and PostgreSQL bindings behind a bindings RPC server; `env()` for this
+process, `environ()` for a container; `drain()` on a virtual clock in tests. `file`/`memory`
+binding entries work in every SDK (Go: import the dev module).
 Bindings are per environment, not per component: the application view (`GET …/applications/{id}`)
 says so in each resource's `reach` (`environment`: every component, Durable Objects every
 component but workflows; `variables`: only the components in `used_by`) with `reachable_by`, and

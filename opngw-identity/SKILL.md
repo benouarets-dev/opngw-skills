@@ -54,6 +54,13 @@ verification off.
 
 ## Code
 
+With an opngw SDK use its verifier (EdDSA, kid, issuer, audience, exp/nbf/iat with 5 s leeway, a
+JWKS cache that refetches an unknown kid at most every 30 s): TypeScript `verifyIdentity` /
+`identityOf(request, { keys: remoteIdentityKeys(url), audience })`, Go
+`opngw.IdentityOf(r, opngw.VerifyIdentityOptions{Keys: &opngw.RemoteIdentityKeys{URL: url},
+Audience: …})`, Python `opngw.verify_identity(header, keys=opngw.RemoteIdentityKeys(url),
+audience=…)`, Rust `opngw::identity::verify_identity` (feature `identity`). Without the SDK:
+
 Tested verifiers are in the skill `opngw-app`:
 
 | Language | File | Dependencies |
