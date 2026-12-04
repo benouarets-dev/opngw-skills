@@ -91,6 +91,6 @@ opngw is before release 1.0: no published images, packages or crates yet, so it 
 plane's database and a highly available control plane (managed PostgreSQL for applications
 exists), Kubernetes; for hosted applications preview environments per pull request, running
 workflow schedules and events, the containerd runner, dedicated builder nodes and external build
-registries, migrations from `migrations/` on deploy; read replicas of SQLite databases; bucket
-versioning, lifecycle rules, public buckets and custom domains; single sign-on per organization of
+registries, migrations from `migrations/` on deploy; read replicas of SQLite databases; public
+buckets and custom domains; single sign-on per organization of
 a user directory (M20), billing (M21), outbound mail (M22), canary and weighted routing.

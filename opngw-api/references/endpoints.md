@@ -171,6 +171,9 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/postgres/{instance}/jobs` | Exports and imports of an instance, newest first. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/jobs/{job}` | One export or import (poll it until it is `succeeded` or `failed`). |  |
 | `POST /tenants/{tenant}/postgres/{instance}/restore` | Restores a standalone database to a point in time (ADR-0070): the runner stops it, rebuilds its data from the backups and starts it again. Every change after that time is lost. | `PostgresStandaloneRestoreInput` |
+| `GET /tenants/{tenant}/postgres/{instance}/upgrades` | The images of an instance and its upgrades. |  |
+| `POST /tenants/{tenant}/postgres/{instance}/upgrades` | Plans an upgrade to the configured image of the instance's major version: an export first, then the new image on the same volume; if it does not come up, the old image runs again. | `PostgresUpgradeInput` |
+| `DELETE /tenants/{tenant}/postgres/{instance}/upgrades/{upgrade}` | Cancels a planned upgrade that has not started. |  |
 
 ## firewall
 
@@ -231,6 +234,8 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/storage/buckets` | The tenant's buckets. |  |
 | `POST /tenants/{tenant}/storage/buckets` | Creates a bucket. | `BucketInput` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}` | Removes a bucket; storage nodes delete its objects. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/lifecycle` | A bucket's lifecycle rules (ADR-0107). |  |
+| `PUT /tenants/{tenant}/storage/buckets/{name}/lifecycle` | Replaces a bucket's lifecycle rules (ADR-0107); an empty list removes them. | `BucketLifecycle` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}/object` | Removes an object. |  |
 | `GET /tenants/{tenant}/storage/buckets/{name}/object` | An object's metadata. |  |
 | `PUT /tenants/{tenant}/storage/buckets/{name}/object` | Stores an object in one request (up to 32 MiB; larger files go through multipart uploads). |  |
@@ -242,6 +247,8 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}/complete` | Completes a multipart upload. | `ObjectUploadComplete` |
 | `PUT /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}/parts/{number}` | Stores one part of a multipart upload. |  |
 | `GET /tenants/{tenant}/storage/buckets/{name}/usage` | Objects and bytes of a bucket. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/versioning` | A bucket's versioning (ADR-0107). |  |
+| `PUT /tenants/{tenant}/storage/buckets/{name}/versioning` | Enables or suspends versioning (ADR-0107); it cannot be switched off again. | `BucketVersioning` |
 | `GET /tenants/{tenant}/storage/keys` | The tenant's access keys (without secrets). |  |
 | `POST /tenants/{tenant}/storage/keys` | Creates an access key; the response holds the secret, which is not shown again. | `KeyInput` |
 | `DELETE /tenants/{tenant}/storage/keys/{id}` | Revokes an access key. |  |
@@ -354,6 +361,14 @@ Fields marked * are required.
 ## BucketInput
 
 - `name`*: 3–63 lowercase letters, digits and hyphens, beginning and ending with a letter or digit; unique in the installation.
+
+## BucketLifecycle
+
+- `rules`*: Empty: no rules.
+
+## BucketVersioning
+
+- `status`: `Enabled` or `Suspended`; none when it was never enabled (only in answers).
 
 ## CachePurgeInput
 
@@ -587,6 +602,11 @@ Fields marked * are required.
 ## PostgresStandaloneRestoreInput
 
 - `at`*: RFC 3339; within the last seven days (the backups kept).
+
+## PostgresUpgradeInput
+
+- `at`: When to start (RFC 3339, within 30 days); default now.
+- `confirm`*: The resource or database name, typed by the person: the database restarts.
 
 ## ProviderInput
 

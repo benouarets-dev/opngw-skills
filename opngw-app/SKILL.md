@@ -189,6 +189,11 @@ Look into a bucket without a key: console → Storage → bucket (folders, uploa
 metadata, usage), or `opngw storage ls media/`, `opngw storage cp photo.jpg s3://media/photos/`,
 `opngw storage cp s3://media/a.txt -`, `opngw storage rm media/a.txt` (management API
 `…/storage/buckets/{name}/objects|object|uploads|usage`).
+Versioning and lifecycle rules: console → bucket → Settings,
+`…/storage/buckets/{name}/versioning|lifecycle`, or S3 `PutBucketVersioning` /
+`PutBucketLifecycleConfiguration` (storage nodes with opngw-storage 0.1.1 or later). PostgreSQL
+keeps its image until a minor upgrade is planned: `…/postgres/{instance}/upgrades` (export first,
+rollback when the new image does not come up).
 
 With bindings or PostgreSQL every component also gets `OPNGW_BINDINGS_URL`
 (`http://opngw-bindings`, the SDK endpoint: no credentials needed), `OPNGW_BINDINGS`
