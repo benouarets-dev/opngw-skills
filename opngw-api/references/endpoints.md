@@ -50,6 +50,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 |---|---|---|
 | `GET /tenants/{tenant}/applications` | Applications of the tenant. |  |
 | `POST /tenants/{tenant}/applications` | Creates an application from a starter or an imported manifest. | `ApplicationInput` |
+| `POST /tenants/{tenant}/applications/detect` | Suggests a framework preset for a GitHub repository directory (ADR-0101): a checked-in `opngw.yaml` wins; else `package.json`, `go.mod`, `requirements.txt`, `pyproject.toml` and `index.html` decide, and a starter manifest with the preset is returned. | `DetectInput` |
 | `POST /tenants/{tenant}/applications/import` | Creates an application from a GitHub repository: reads its `opngw.yaml` and connects the repository for builds. | `SourceInput` |
 | `POST /tenants/{tenant}/applications/validate` | Checks a manifest without storing it. | `ManifestInput` |
 | `DELETE /tenants/{tenant}/applications/{id}` | Deletes an application. |  |
@@ -58,11 +59,14 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the manifest to an environment (read again from the connected repository). | `DeployInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
+| `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}/events` | Follows a deployment as server-sent events: `event: deployment` with the deployment, its containers and its builds (status and the end of each build's output) whenever something changes, until it is finished (succeeded, failed or superseded) or 30 minutes passed. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses and newest deployment. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/openapi/{component}` | The OpenAPI document of an `api` component as its environment runs it (ADR-0082). |  |
 | `GET /tenants/{tenant}/applications/{id}/inputs` | Secrets and variables an environment needs: generated, computed and those to provide. |  |
 | `GET /tenants/{tenant}/applications/{id}/logs` | Recent output of a component's running containers, read from the runner on request (logs are not stored by the control plane). Needs `config:deploy`: output may contain personal data. |  |
+| `GET /tenants/{tenant}/applications/{id}/logs/stream` | Follows a component's output live as server-sent events (`event: line`, JSON [`StreamLine`]): the last 100 lines first, then new ones every two seconds, for at most 30 minutes. An `event: error` with a message ends the stream when the runner can't be reached. Needs `config:deploy` like the logs. |  |
+| `GET /tenants/{tenant}/applications/{id}/metrics` | Health of an environment's live version: containers per component as the runner reports them, and scale to zero with its cold starts. |  |
 | `POST /tenants/{tenant}/applications/{id}/postgres/{environment}/{resource}/restore` | Restores an environment's PostgreSQL resource to a point in time (ADR-0070): the request is recorded and the environment's latest deployment is rolled out again; the runner stops the instance, rebuilds its data from the backups, and the instance recovers to that time. Every change after it is lost. | `PostgresRestoreInput` |
 | `DELETE /tenants/{tenant}/applications/{id}/previews/{number}` | Removes the preview of a pull request by hand (it also goes when the pull request closes). |  |
 | `GET /tenants/{tenant}/applications/{id}/replicas` | Replicas per environment and component: from the manifest and set without a commit. |  |
@@ -433,6 +437,14 @@ Fields marked * are required.
 
 - `dns_provider_id`*
 - `records`*
+
+## DetectInput
+
+- `branch`
+- `installation_id`: Read through this GitHub installation of the tenant (private repositories).
+- `path`: Directory of the application inside the repository; empty for the root.
+- `repository`*: HTTPS URL of a GitHub repository.
+- `token`: Or with this token (private repositories without an installation); never stored.
 
 ## DirectoryInput
 

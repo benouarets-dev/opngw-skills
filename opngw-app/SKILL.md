@@ -130,6 +130,21 @@ a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. 
 problem comes with line and column. Format and examples: [The application manifest](https://developers.opngw.com/developers/applications/manifest).
 The manifest accepts `workflow` triggers, but opngw does not run them yet.
 
+Presets (ADR-0101): `preset: nextjs|astro|vinext|angular|static|go|fastapi|hono|express` builds
+without a Dockerfile (generated: Node 22 with the lock file's package manager and the `build`
+script; static via BusyBox httpd from `dist`/`build`/`out`/`public`; Go distroless; FastAPI
+`uvicorn main:app`); `build.command` and `start` override the steps, `build.dockerfile` or
+`image` replace the preset. Needs a runner from agent 0.1.6. Without `opngw.yaml`,
+`POST …/applications/detect` `{"repository", "branch", "path", "installation_id"}` suggests a
+preset and returns a starter manifest.
+
+Live (ADR-0102): `GET …/applications/{id}/logs/stream?environment=&component=` is a server-sent
+event stream (`event: line` JSON `{component, replica, stream, time, text}`, last 100 lines
+first, ends after 30 min or with `event: error`); `GET …/deployments/{d}/events` streams the
+deployment view until it is finished; `GET …/applications/{id}/metrics?environment=` gives
+running/ready/failing containers per component and cold starts. `opngw environments` lists
+environments and previews.
+
 Previews (ADR-0100): with automatic deployment on and an environment `pull_requests: true`, every
 pull request against the connected branch deploys its head (with the head's `opngw.yaml`) as
 `<env>-pr-<n>`, served on `pr-<n>-<host>` for each route host (one wildcard DNS record covers
