@@ -193,6 +193,15 @@ deployment view until it is finished; `GET …/applications/{id}/metrics?environ
 running/ready/failing containers per component and cold starts. `opngw environments` lists
 environments and previews.
 
+Hosts of an environment (ADR-0137): `environments.<env>.hosts: { example.com: example.lab }` serves
+route hosts and the `domain` of a `kind: oidc` resource equal to or under a key with that suffix
+replaced (`api.example.com` → `api.example.lab`, `*.example.com` → `*.example.lab`; longest key
+wins; a host already under the value stays). The deployment stores the manifest rendered for its
+environment, so routing, certificates, redirect URIs and a directory opngw creates follow. URLs in
+`env` are not rewritten: override them under `environments.<env>.components`. On installations
+whose own PKI issues route certificates, containers trust its root CA
+(`/etc/opngw-trust/opngw-root-ca.pem`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_DIR`).
+
 Previews (ADR-0100): with automatic deployment on and an environment `pull_requests: true`, every
 pull request against the connected branch deploys its head (with the head's `opngw.yaml`) as
 `<env>-pr-<n>`, served on `pr-<n>-<host>` for each route host (one wildcard DNS record covers
