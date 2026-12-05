@@ -194,7 +194,11 @@ applies D1 migrations before the first request, runs `OPNGW_WORKFLOW_CLASS` (a
 `WorkflowEntrypoint`) for workflow components and gives the names in `OPNGW_JSON_VARS` as JSON
 values. Any resource isolates reach can carry `binding: DB`: its name in `env` (a JavaScript
 identifier, unique; default the resource name). D1 `withSession`, KV bulk `get` work; R2
-multipart, D1 `dump()` and service binding RPC throw `unsupported_in_opngw`.
+multipart, D1 `dump()` and service binding RPC throw `unsupported_in_opngw`. Wrangler `send_email`
+becomes a `kind: email` resource (the address fields as they are); `images` is a pass-through
+binding (`OPNGW_IMAGES_BINDING`: `info()` and unchanged `output()`, warning `images_passthrough`);
+`cloudflare.config.ts`-only projects (new vinext) and Python Workers are refused
+(`cloudflare_config_ts`, `python_worker`).
 
 Live (ADR-0102): `GET …/applications/{id}/logs/stream?environment=&component=` is a server-sent
 event stream (`event: line` JSON `{component, replica, stream, time, text}`, last 100 lines
