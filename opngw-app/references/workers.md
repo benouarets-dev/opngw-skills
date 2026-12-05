@@ -65,8 +65,14 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   gets them with the original URL and the declared parameters in `env`. User Workers get only
   `plain_text`/`secret_text`/`json` bindings, ≤ 10 MiB, script names `[a-z0-9_-]{1,63}`;
   `cpuMs` not enforced; `wrangler deploy --dispatch-namespace` does not reach opngw.
+- Wrangler `pipelines` (`binding`, `pipeline`): a hidden `kind: queue` resource
+  `pipeline-<pipeline>` the Worker consumes itself and a hidden bucket `pipelines`
+  (`OPNGW_PIPELINES`). `await env.X.send([{…}])` (JSON objects ≤ 128 KiB, ≤ 1 MiB per call);
+  batches of ≤ 100 records / 30 s become `<pipeline>/dt=YYYY-MM-DD/hr=HH/<ms>-<id>.json.gz`
+  (gzip NDJSON) in the bucket; at least once, 5 retries, no DLQ; no Parquet/Iceberg/SQL/HTTP
+  ingest yet.
 - Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
-  `vpc_services`, `containers`, `pipelines`, `unsafe`. Python Workers:
+  `vpc_services`, `containers`, `unsafe`. Python Workers:
   `python_worker`.
 
 ## cf CLI projects
