@@ -43,7 +43,8 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   on the runner; `remote` ignored); see [references/browser.md](references/browser.md).
 - Wrangler `send_email` becomes a `kind: email` resource (the address fields as they are);
   `images` becomes a `kind: images` resource (real transformations and `/cdn-cgi/image/`,
-  [references/images.md](references/images.md)).
+  [references/images.md](references/images.md)); `stream` and `media` become `kind: stream` and
+  `kind: media` resources named `stream` and `media` ([references/stream.md](references/stream.md)).
 - Wrangler `tail_consumers` (`service`, `environment`; at most 8) become `kind: service`
   resources `tail-<service>` kept out of `env` (`OPNGW_TAIL_CONSUMERS`, `OPNGW_SCRIPT_NAME`): after
   each invocation the consumer's `tail(events)` gets Cloudflare's `TraceItem`s (logs, exceptions,
@@ -53,7 +54,7 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   `env.LOADER.get(id, () => ({ compatibilityDate, mainModule, modules, env, globalOutbound }))`
   loads a Worker into the same isolate host; it sees only the `env` given, reaches public
   addresses unless `globalOutbound: null`; no CPU limit per loaded Worker; caches empty on restart.
-- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`, `media`,
+- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
   `vpc_services`, `containers`, `dispatch_namespaces`, `pipelines`, `unsafe`. Python Workers:
   `python_worker`.
 

@@ -384,6 +384,26 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/storage/keys` | Creates an access key; the response holds the secret, which is not shown again. | `KeyInput` |
 | `DELETE /tenants/{tenant}/storage/keys/{id}` | Revokes an access key. |  |
 
+## stream
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/stream` | Videos of the tenant (Cloudflare's filters: `after`/`start`, `before`/`end`, `limit`, `status`, `creator`, `search`, `asc`, `include_counts`). |  |
+| `POST /tenants/{tenant}/stream` | A basic upload (`multipart/form-data` with `file`, up to 200 MB) or the creation of a tus upload (`Tus-Resumable: 1.0.0`, `Upload-Length`, `Upload-Metadata`; `direct_user=true` accepted): `201` with `Location` (the upload URL, no credential needed) and `stream-media-id`. |  |
+| `POST /tenants/{tenant}/stream/clip` | A clip of a ready video (`clippedFromVideoUID`, `startTimeSeconds`, `endTimeSeconds`). |  |
+| `POST /tenants/{tenant}/stream/copy` | Upload by URL (`input`, or the deprecated `url`), downloaded in the background. |  |
+| `POST /tenants/{tenant}/stream/direct_upload` | A one-time upload URL for a creator (`maxDurationSeconds` required, `expiry` at most six hours ahead, default 30 minutes). |  |
+| `GET /tenants/{tenant}/stream/keys` | Signing keys of the tenant. |  |
+| `POST /tenants/{tenant}/stream/keys` | A new signing key; `pem` and `jwk` (base64) are shown only now. |  |
+| `DELETE /tenants/{tenant}/stream/keys/{key}` | Revokes a signing key; its tokens stop working. |  |
+| `DELETE /tenants/{tenant}/stream/webhook` | Removes the tenant's webhook. |  |
+| `GET /tenants/{tenant}/stream/webhook` | The tenant's webhook. |  |
+| `PUT /tenants/{tenant}/stream/webhook` | Sets the tenant's webhook (`notificationUrl`); a new secret every time. |  |
+| `DELETE /tenants/{tenant}/stream/{uid}` | Deletes a video and its files. |  |
+| `GET /tenants/{tenant}/stream/{uid}` | One video. |  |
+| `POST /tenants/{tenant}/stream/{uid}` | Changes a video (`meta`, `creator`, `allowedOrigins`, `requireSignedURLs`, `thumbnailTimestampPct`, `scheduledDeletion`, `maxDurationSeconds`, `uploadExpiry`). |  |
+| `POST /tenants/{tenant}/stream/{uid}/token` | A signed token for a video (`id` + `pem` of a key, or the tenant's managed key; `exp` at most 24 hours ahead, default 1 hour; `nbf`, `downloadable`, `accessRules`). |  |
+
 ## user directories
 
 | Endpoint | Purpose | Body |
