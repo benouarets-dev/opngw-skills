@@ -22,7 +22,10 @@ Every answer carries `X-Request-Id`. A gateway answer is
 | 403 | `organization_required` | The token is for no organization | `opngw-auth` |
 | 403 | `blocked` | Firewall rule or WAF (the status can differ per rule) | Security events |
 | 403 | `challenge_required` | A `challenge` rule, client without clearance | Rules |
+| 403 | `tls_version_too_low` | Public bucket domain with `min_tls: 1.3`, client without TLS 1.3 | Bucket domain |
 | 404 | `no_route` | Host and path match no deployed route | Deployment, host, prefix |
+| 404 | `not_found` | `/` of a public bucket (listings are never public) | ADR-0127 |
+| 405 | `method_not_allowed` | Public buckets serve only `GET` and `HEAD` (`Allow` header) | ADR-0127 |
 | 410 | `version_retired` | API version retired or past its sunset | `opngw-versions` |
 | 413 | `payload_too_large` | Above `max_body_bytes` | Route |
 | 421 | `wrong_region` | Tenant pinned to another data region | DNS, edges |

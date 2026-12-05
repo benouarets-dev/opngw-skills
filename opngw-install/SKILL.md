@@ -84,7 +84,10 @@ serve applications only through bindings: the `bindings` service (agent image, c
 opngw-bindings) is attached to every application network and reaches the gateway's bindings
 listener (`gateway:7443`, mutual TLS) — ADR-0083. `--public-storage` / `--public-database`
 publish them as well on `s3.<domain>` / `db.<domain>` (`--storage-domain`, `--database-domain`)
-for tools outside the installation; `--update` drops them unless given again. The
+for tools outside the installation; `--update` drops them unless given again.
+`--public-bucket-domain <fqdn>` adds managed public URLs of buckets (`https://<bucket id>.<fqdn>`,
+wildcard DNS `*.<fqdn>`; `[hosting.public_buckets] domain`, ADR-0127); custom domains of buckets
+work without it (`[hosting.public_buckets] upstream = ["storage:9000"]`). The
 control plane serves the organizations' image registry on `registry.<domain>` (`--registry-domain`;
 `[registry]`, forwards to the internal registry; docs/guides/registry.md).
 
@@ -312,6 +315,10 @@ storage = "storage:9000"         # S3 API of the storage node, as the gateways r
 database = "database:9100"       # SQLite query API of the database node
 control = "control:8447"         # the control plane's bindings API as the gateways reach it (workflow bindings, ADR-0091)
 control_listen = "0.0.0.0:8447"  # where the control plane serves it (inside the installation, never published)
+[hosting.public_buckets]          # public buckets through the gateways (ADR-0127)
+upstream = ["storage:9000"]      # default: bindings.storage
+domain = "pub.example.com"       # managed URLs <bucket id>.pub.example.com; none without it
+rate_limit_per_minute = 1200     # per client address on managed URLs
 
 [[platform_route]]               # the gateway serves the consoles itself (no other proxy)
 host = "app.example.com"

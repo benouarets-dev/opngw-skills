@@ -345,6 +345,13 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/storage/buckets` | The tenant's buckets. |  |
 | `POST /tenants/{tenant}/storage/buckets` | Creates a bucket. | `BucketInput` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}` | Removes a bucket; storage nodes delete its objects. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/domains/custom` | The bucket's custom domains. |  |
+| `POST /tenants/{tenant}/storage/buckets/{name}/domains/custom` | Adds a custom domain. | `CustomDomainInput` |
+| `DELETE /tenants/{tenant}/storage/buckets/{name}/domains/custom/{domain}` | Removes a custom domain; the gateways stop serving it. |  |
+| `PUT /tenants/{tenant}/storage/buckets/{name}/domains/custom/{domain}` | Changes whether a custom domain serves the bucket, its minimum TLS version and its cache. | `CustomDomainUpdate` |
+| `POST /tenants/{tenant}/storage/buckets/{name}/domains/custom/{domain}/verify` | Looks for the domain's TXT record and activates the domain. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/domains/managed` | The bucket's managed public URL. |  |
+| `PUT /tenants/{tenant}/storage/buckets/{name}/domains/managed` | Turns the managed public URL on or off. | `ManagedDomainInput` |
 | `GET /tenants/{tenant}/storage/buckets/{name}/lifecycle` | A bucket's lifecycle rules (ADR-0107). |  |
 | `PUT /tenants/{tenant}/storage/buckets/{name}/lifecycle` | Replaces a bucket's lifecycle rules (ADR-0107); an empty list removes them. | `BucketLifecycle` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}/object` | Removes an object. |  |
@@ -559,6 +566,19 @@ Fields marked * are required.
 - `soa_rname`: Responsible mailbox in SOA DNS format (defaults to `hostmaster.<zone>`).
 - `ttl`: Default zone & SOA TTL in seconds (30–86400, default 300).
 
+## CustomDomainInput
+
+- `cache`
+- `domain`*: A host the organization controls, e.g. `assets.example.com` (no wildcards).
+- `enabled`
+- `min_tls`: `1.2` (default) or `1.3`.
+
+## CustomDomainUpdate
+
+- `cache`
+- `enabled`
+- `min_tls`
+
 ## DatabaseInput
 
 - `max_bytes`: Size limit in bytes (default 1 GiB, at most 10 GiB).
@@ -736,6 +756,10 @@ Fields marked * are required.
 
 - `abort_on_drift`: When `true` (default), any externally modified, unmarked, zone-mismatched, or missing owned record aborts reconciliation before any provider mutation occurs.
 - `allow_deletes`: Must be explicitly `true` to delete orphaned opngw-owned records no longer declared by the latest deployed revision. Defaults to `false`.
+
+## ManagedDomainInput
+
+- `enabled`*
 
 ## ManifestInput
 

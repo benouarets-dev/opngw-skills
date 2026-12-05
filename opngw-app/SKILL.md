@@ -318,7 +318,14 @@ metadata, usage), or `opngw storage ls media/`, `opngw storage cp photo.jpg s3:/
 `…/storage/buckets/{name}/objects|object|uploads|usage`).
 Versioning and lifecycle rules: console → bucket → Settings,
 `…/storage/buckets/{name}/versioning|lifecycle`, or S3 `PutBucketVersioning` /
-`PutBucketLifecycleConfiguration` (storage nodes with opngw-storage 0.1.1 or later). PostgreSQL
+`PutBucketLifecycleConfiguration` (storage nodes with opngw-storage 0.1.1 or later).
+Public buckets as on R2 (ADR-0127; only `GET`/`HEAD` of objects, never listings or writes, query
+ignored): `PUT …/storage/buckets/{name}/domains/managed {"enabled": true}` serves
+`https://<bucket id>.<public bucket domain>` (rate limited, not cached; `503` when the
+installation has no managed domain); `POST …/domains/custom {"domain", "min_tls": "1.2"|"1.3",
+"cache": {"enabled", "default_ttl_seconds", "max_ttl_seconds"}}` adds a host, active at once under
+a verified organization domain, else after the TXT record `_opngw-verification.<host>` and
+`POST …/domains/custom/{domain}/verify`; `PUT`/`DELETE …/domains/custom/{domain}`. PostgreSQL
 keeps its image until a minor upgrade is planned: `…/postgres/{instance}/upgrades` (export first,
 rollback when the new image does not come up).
 
