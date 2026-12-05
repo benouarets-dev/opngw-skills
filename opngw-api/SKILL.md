@@ -106,6 +106,9 @@ jq -n '{from: "Shop <noreply@example.com>", to: ["mara@customer.example"], subje
 
 A sending key (`opngw_mail_…`) reaches only `…/email/messages` of its tenant. A send answers `202`
 with `status: queued`; poll `GET …/email/messages/{id}` (`queued`, `deferred`, `sent`, `failed`).
+opngw delivers the mail itself (its own MTA, ADR-0123; nobody configures SMTP): per recipient,
+`…/messages/{id}/events` shows `delivered` (the recipient's server took it) or `bounced`, and
+bounces suppress the address (`hard_bounce`, `soft_bounce` for 24 hours, with `expires_at`).
 A record reported as `conflict` (another SPF record at the return path) needs a person's decision;
 never replace it on your own.
 
