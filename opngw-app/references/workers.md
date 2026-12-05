@@ -54,8 +54,19 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   `env.LOADER.get(id, () => ({ compatibilityDate, mainModule, modules, env, globalOutbound }))`
   loads a Worker into the same isolate host; it sees only the `env` given, reaches public
   addresses unless `globalOutbound: null`; no CPU limit per loaded Worker; caches empty on restart.
+- Wrangler `dispatch_namespaces` (`binding`, `namespace`, `outbound`; Workers for Platforms):
+  a hidden `kind: kv` resource `dispatch-<namespace>` (`OPNGW_DISPATCH`) holds user Workers
+  uploaded with Cloudflare's multipart body (`metadata` + one part per module) to `PUT
+  /api/v1/tenants/{t}/applications/{a}/environments/{e}/dispatch/{namespace}/scripts/{script}`
+  (`GET …/scripts`, `GET`/`DELETE …/scripts/{script}`, `GET …/dispatch`; `config:deploy`).
+  `env.<binding>.get(name, {}, { limits: { subRequests }, outbound: {…} })` runs the newest
+  upload (fetch, RPC of a default `WorkerEntrypoint`); unknown → `Worker not found.`. Subrequests
+  go through the dispatch isolate: `subRequests` enforced, `outbound: { service, parameters }`
+  gets them with the original URL and the declared parameters in `env`. User Workers get only
+  `plain_text`/`secret_text`/`json` bindings, ≤ 10 MiB, script names `[a-z0-9_-]{1,63}`;
+  `cpuMs` not enforced; `wrangler deploy --dispatch-namespace` does not reach opngw.
 - Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
-  `vpc_services`, `containers`, `dispatch_namespaces`, `pipelines`, `unsafe`. Python Workers:
+  `vpc_services`, `containers`, `pipelines`, `unsafe`. Python Workers:
   `python_worker`.
 
 ## cf CLI projects

@@ -68,6 +68,11 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/changes/{resource}/webhooks/{webhook}/deliveries` | Batches of a database webhook, newest first, a page at a time (the 100 newest are kept). |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/changes/{resource}/webhooks/{webhook}/retry` | Lets a failing database webhook try again at the next pass instead of after its backoff. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/cron` | The cron triggers of an environment's live version, with the next time each fires and its newest fire. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/dispatch` | The dispatch namespaces of an environment. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/dispatch/{namespace}/scripts` | The user Workers of a dispatch namespace, by name. |  |
+| `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/dispatch/{namespace}/scripts/{script}` | Deletes a user Worker of a dispatch namespace. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/dispatch/{namespace}/scripts/{script}` | A user Worker of a dispatch namespace. |  |
+| `PUT /tenants/{tenant}/applications/{id}/environments/{environment}/dispatch/{namespace}/scripts/{script}` | Uploads a user Worker into a dispatch namespace (Cloudflare's script upload: a `metadata` part with `main_module`, `compatibility_date`, `compatibility_flags`, `bindings` and `tags`, and one part per module); the dispatch Worker runs the new version from its next call. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv` | The KV namespaces of an environment's live version. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/keys` | Keys of a KV namespace by prefix, in the order of their bytes. |  |
 | `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/values/{key}` | Deletes a key of a KV namespace. |  |
