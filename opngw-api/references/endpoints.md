@@ -132,6 +132,12 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 
 | Endpoint | Purpose | Body |
 |---|---|---|
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/browser/egress` | Private networks the environment's browsers may reach (ADR-0130 addendum E1; readable with the configuration permission). Without any, they reach public addresses only. |  |
+| `PUT /tenants/{tenant}/applications/{id}/environments/{environment}/browser/egress` | Opens private networks to the environment's browsers (operators of the installation: the networks are theirs). Loopback, the runner's own and the control plane's addresses stay refused. Runners apply it with the next binding set. | `BrowserEgress` |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/browser/sessions` | Sessions of the environment's `browser` bindings with their targets, the history and the tenant's limits (readable with the configuration permission). |  |
+| `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/browser/sessions/{session}` | Closes a session (`NormalClosure`); needs the deploy permission, audited `browser.session.close`. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/browser/sessions/{session}/live` | Live View of a session over a WebSocket with the user's session cookie or a bearer token; `view` needs the configuration permission, `interactive` the deploy permission and is audited `browser.live_view.interactive`. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/browser/sessions/{session}/live_url` | Signs a Live View URL of a session for the signed-in user. | `LiveUrlInput` |
 | `GET /tenants/{tenant}/browser/limits` | The tenant's browser limits (readable with the configuration permission). |  |
 | `PUT /tenants/{tenant}/browser/limits` | Sets the tenant's browser limits (operators of the installation: the browsers run on its runners). Runners apply them with the next binding set. | `BrowserLimits` |
 
@@ -252,6 +258,9 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/email/messages/{id}` | A message's delivery status (a sending key sees its own only). `id` is the message's UUID or its `Message-ID` (`<…@domain>`, Cloudflare's `message_id`). |  |
 | `GET /tenants/{tenant}/email/messages/{id}/events` | The events of one message, newest first (a sending key sees its own messages only). |  |
 | `GET /tenants/{tenant}/email/metrics` | Sent, delivered, bounced, complained … per day and sending domain, with the bounce and complaint rates. |  |
+| `POST /tenants/{tenant}/email/onboarding` | Onboards a domain in one flow: adds it (DKIM key, survey of the zone's mail records, which are kept), applies its DNS plan through the DNS provider (`auto`) or returns it for manual entry, and with `verify` checks it right away. Running it again with the same input is safe: the domain is kept, records opngw created are not created twice, missing ones are retried. | `EmailOnboardingInput` |
+| `GET /tenants/{tenant}/email/onboarding/{domain}` | The onboarding of a domain: its steps, its DNS plan and what the last check found. Works for every sending domain, also one added without the flow. |  |
+| `POST /tenants/{tenant}/email/onboarding/{domain}/verify` | One verification for sending and routing: checks the DNS plan; a verified domain sends (when its purpose includes sending) and, when its purpose includes routing, gets routing turned on and its MX records checked. Run it again until the status is `active`. |  |
 | `POST /tenants/{tenant}/email/sending/send` | Sends an email (Cloudflare's `POST /accounts/{account_id}/email/sending/send`): the structured builder, checked, queued and answered at once; delivery results arrive as events and webhooks. Sending keys (`Bearer opngw_mail_…`) or members with `config:write`. With an `Idempotency-Key` header, the same request within 24 hours answers the first result again. | `SendInput` |
 | `POST /tenants/{tenant}/email/sending/send_raw` | Sends a raw MIME email (Cloudflare's `POST …/email/sending/send_raw`): `from` and `recipients` are the envelope; the message is completed (Message-ID, Date) and signed. | `SendRawInput` |
 | `GET /tenants/{tenant}/email/sending/suppressions` | The tenant's suppressions, newest first (Cloudflare's list call); expired entries are not listed. |  |
@@ -491,6 +500,10 @@ Fields marked * are required.
 - `theme`
 - `title`: Name shown instead of the realm's or application's name.
 
+## BrowserEgress
+
+- `allow_networks`*: Networks such as `10.0.5.0/24` or `fd12:3456::/48`; IPv4 prefixes of at least /8, IPv6 of at least /16. Loopback, the runner's own and the control plane's addresses stay refused whatever is listed.
+
 ## BrowserLimits
 
 - `max_concurrent_sessions`*: Open sessions at once, connected or not: 1–200 (default 10).
@@ -678,6 +691,17 @@ Fields marked * are required.
 - `name`*: 1–100 characters.
 - `smtp`: Also an SMTP submission credential (needs `application_id`): the key gets a username (ADR-0108 §10).
 
+## EmailOnboardingInput
+
+- `dns`
+- `name`*: The domain: a zone (`example.com`) or a subdomain of one (`mail.example.com`).
+- `provider_id`: The DNS provider of `auto` (`/tenants/{tenant}/dns-providers`); default the one the domain uses, else the tenant's only provider that manages records.
+- `purpose`
+- `routing_subdomain`: Receive at `<routing_subdomain>.<name>` (e.g. `in`) instead of the domain itself: the way to receive next to Microsoft 365/Exchange or another provider at the apex.
+- `takeover_apex`: Receive at a name whose MX records point at another provider. opngw still never changes those records; they have to be replaced by hand.
+- `verify`: Verify right away (default `false`: records take a while to propagate).
+- `zone`: The DNS zone when `name` is a subdomain (`example.com` for `mail.example.com`); default the name itself. The zone's existing mail records are surveyed and kept.
+
 ## EmailWebhookInput
 
 - `application_id`: Only events of this application's messages.
@@ -753,6 +777,12 @@ Fields marked * are required.
 
 - `items`*: Items, e.g. IP addresses and networks.
 - `name`*: Name (`a-z`, `0-9`, `_`).
+
+## LiveUrlInput
+
+- `expires_in_ms`: How long it may be used to connect, ms (default 300 000, at most 3 600 000).
+- `mode`: `view` (default) or `interactive`.
+- `target`
 
 ## ManagedDnsReconcileRequest
 

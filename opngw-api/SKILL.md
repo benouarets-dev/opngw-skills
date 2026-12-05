@@ -123,6 +123,16 @@ starts only after a person confirms it. Rules: `POST …/routing/rules {"domain"
 default). `GET …/routing/activity?outcome=` and `…/routing/metrics?days=` show what happened,
 never contents.
 
+Domain onboarding in one flow (ADR-0133, like `wrangler email sending enable`): `POST
+$EMAIL_URL/onboarding {"name": "example.com", "purpose": "sending" | "routing" | "both", "dns":
+"auto" | "manual", "provider_id"?, "routing_subdomain"?, "verify"?}` adds the domain, creates its
+records through the tenant's DNS provider (`auto`: only new names, never another provider's) or
+returns them in `records` for manual entry; `POST …/onboarding/example.com/verify` verifies once for
+sending and routing and turns routing on. The answer has `status` (`pending`, `action_required`,
+`active`), `steps` with a `code` each and `next`; repeat the same request safely. A `foreign_mx`
+step means Microsoft 365/Exchange receives the apex: use `routing_subdomain`, do not take it over.
+CLI: `opngw email domains enable example.com --purpose both --dns auto`.
+
 Enterprise SSO of a directory organization (ADR-0109): save the connection (SAML metadata or OIDC
 issuer), claim and verify the customer's domain, test, then switch it on; or hand the customer's IT
 a setup link instead:
