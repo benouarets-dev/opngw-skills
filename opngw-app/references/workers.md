@@ -50,7 +50,11 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
 A `cloudflare.config.ts`-only project (new vinext) is evaluated by its own Vite build: the dry
 run answers `deferred: true` and a provisional manifest until `build_output` (the build's
 output with its `opngw:config` lines) is given; deployments translate it after the build, before
-anything is provisioned. The Dockerfile prints the configuration Wrangler used in a step after
+anything is provisioned. The pack reads the cf CLI's Build Output (`.cloudflare/output/v1`,
+written by the Cloudflare Vite plugin) as the Wrangler configuration it stands for, or a
+Wrangler configuration the build wrote. A Wrangler file without `main` and `assets` that the
+framework's build completes (SolidStart, Nitro's `deployConfig`) goes the same way (info
+`framework_config`, build argument `WRANGLER_DEFERRED=1`). The Dockerfile prints the configuration Wrangler used in a step after
 the pack (`node /opngw-pack.mjs --print-config`, never cached: the control plane passes the
 deployment as `OPNGW_BUILD`). A cf CLI project without Vite fails the build with
 `cloudflare_config_ts`; it needs a `wrangler.jsonc`.
