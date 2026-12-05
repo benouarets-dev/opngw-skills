@@ -144,6 +144,8 @@ cd deploy/compose/single
 export OPNGW_SETUP_KEY=$(openssl rand -hex 32)
 docker compose up -d
 docker compose logs control | grep setup_token
+# logged once, valid across restarts until the first admin; a fresh one (the old one stops working):
+docker compose exec control opngw-control setup-token --rotate
 ```
 
 | Address | What |
