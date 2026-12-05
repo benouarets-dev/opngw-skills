@@ -36,10 +36,12 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   `index_name` (metric cosine, dimensions fixed by the first write) stored in the project's
   PostgreSQL resource, or in `vectorize` added for it (`store_added`; several: `store_chosen`); see
   [references/vectorize.md](references/vectorize.md).
+- Wrangler `browser` (`binding`) becomes a `kind: browser` resource (headless Chromium per session
+  on the runner; `remote` ignored); see [references/browser.md](references/browser.md).
 - Wrangler `send_email` becomes a `kind: email` resource (the address fields as they are);
   `images` is a pass-through binding (`OPNGW_IMAGES_BINDING`: `info()` and unchanged `output()`,
   warning `images_passthrough`).
-- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`, `browser`,
+- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
   `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `worker_loaders`, `pipelines`,
   `tail_consumers`, `unsafe`. Python Workers: `python_worker`.
 

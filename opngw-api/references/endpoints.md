@@ -126,6 +126,13 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/billing` | Usage of the tenant and its organization in the current period; with billing on also plan, quotas, dunning state and payment method. |  |
 | `GET /tenants/{tenant}/billing/usage` | Usage totals of the tenant per period, newest first. |  |
 
+## browser
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/browser/limits` | The tenant's browser limits (readable with the configuration permission). |  |
+| `PUT /tenants/{tenant}/browser/limits` | Sets the tenant's browser limits (operators of the installation: the browsers run on its runners). Runners apply them with the next binding set. | `BrowserLimits` |
+
 ## configuration
 
 | Endpoint | Purpose | Body |
@@ -474,6 +481,13 @@ Fields marked * are required.
 - `texts`: Texts per language.
 - `theme`
 - `title`: Name shown instead of the realm's or application's name.
+
+## BrowserLimits
+
+- `max_concurrent_sessions`*: Open sessions at once, connected or not: 1–200 (default 10).
+- `max_keep_alive_ms`*: Longest `keep_alive` a session may ask for, ms: 10 000–1 200 000 (default 600 000).
+- `new_sessions_per_minute`*: New sessions per minute: 1–180 (default 60).
+- `quick_actions_per_minute`*: Quick actions per minute: 1–1 800 (default 600).
 
 ## BucketInput
 
