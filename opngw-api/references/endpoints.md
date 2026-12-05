@@ -228,13 +228,26 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/email/domains` | Adds a sending domain: generates its DKIM key (sealed in the vault) and returns the DNS plan. Sending from it starts once `verify` finds the required records. | `EmailDomainInput` |
 | `DELETE /tenants/{tenant}/email/domains/{domain}` | Removes a sending domain and its DKIM key; waiting messages from it fail. Its DNS records stay until they are removed at the DNS provider. |  |
 | `GET /tenants/{tenant}/email/domains/{domain}` | A sending domain with its DNS plan and the result of the last check. |  |
+| `POST /tenants/{tenant}/email/domains/{domain}/dns/apply` | Opts the domain into automatic DNS: creates exactly the records the preview shows as `create` (each marked with an operation id stored first, so a retry never makes a second one), tracks their ids, updates tracked records whose planned value changed, and reports conflicts, which it leaves alone. Verifying the domain stays its own step (records need to propagate). | `DnsProviderChoice` |
+| `POST /tenants/{tenant}/email/domains/{domain}/dns/preview` | Compares every planned record with the provider's records at its exact name; changes nothing. | `DnsProviderChoice` |
+| `POST /tenants/{tenant}/email/domains/{domain}/dns/rollback` | Deletes the records automatic DNS created, each only after re-checking its zone, marker and content; a record changed outside opngw stays (reported, still tracked). With nothing left tracked the domain is back to manual DNS. |  |
 | `POST /tenants/{tenant}/email/domains/{domain}/verify` | Looks up every record of the DNS plan. The domain sends while every required record (DKIM and the return path's SPF) is found; a failed check stops sending until the records are back. |  |
+| `GET /tenants/{tenant}/email/events` | The tenant's delivery events, newest first. |  |
 | `GET /tenants/{tenant}/email/keys` | The tenant's sending keys (without secrets). |  |
 | `POST /tenants/{tenant}/email/keys` | Creates a sending key bound to From domains or addresses; the secret is not shown again. | `EmailKeyInput` |
 | `DELETE /tenants/{tenant}/email/keys/{id}` | Revokes a sending key. |  |
 | `GET /tenants/{tenant}/email/messages` | The tenant's messages, newest first (a sending key sees its own only). |  |
-| `POST /tenants/{tenant}/email/messages` | Sends a message: checks From, recipients and limits, queues it and answers at once (202); the worker signs it with the domain's DKIM key and hands it to the relay. The delivery status is at `GET …/email/messages/{id}`. With an `Idempotency-Key` header, the same request within 24 hours returns the first message (200, `Idempotent-Replayed: true`) instead of sending again. | `SendInput` |
+| `POST /tenants/{tenant}/email/messages` | Sends a message: checks From, recipients and limits, queues it and answers at once (202); the worker signs it with the domain's DKIM key and hands it to the relay. The delivery status is at `GET …/email/messages/{id}`. With an `Idempotency-Key` header, the same request within 24 hours returns the first message (200, `Idempotent-Replayed: true`) instead of sending again. A raw message (`from`, `to`, `raw`) is sent as it is, completed and signed (ADR-0108 §9). | `SendInput` |
 | `GET /tenants/{tenant}/email/messages/{id}` | A message's delivery status (a sending key sees its own only). |  |
+| `GET /tenants/{tenant}/email/messages/{id}/events` | The events of one message, newest first (a sending key sees its own messages only). |  |
+| `GET /tenants/{tenant}/email/metrics` | Sent, delivered, bounced, complained … per day and sending domain, with the bounce and complaint rates. |  |
+| `GET /tenants/{tenant}/email/suppressions` | The tenant's suppression list. |  |
+| `POST /tenants/{tenant}/email/suppressions` | Adds an address to the suppression list (reason `manual`). | `SuppressionInput` |
+| `DELETE /tenants/{tenant}/email/suppressions/{address}` | Removes an address from the suppression list: mail goes to it again. |  |
+| `GET /tenants/{tenant}/email/webhooks` | The tenant's webhooks for delivery events. |  |
+| `POST /tenants/{tenant}/email/webhooks` | Creates a webhook; the signing secret is not shown again. | `EmailWebhookInput` |
+| `DELETE /tenants/{tenant}/email/webhooks/{id}` | Deletes a webhook and its pending deliveries. |  |
+| `POST /tenants/{tenant}/email/webhooks/{id}/test` | Sends a signed test event (`type: test`) to a webhook at once. |  |
 
 ## email-routing
 
@@ -562,6 +575,10 @@ Fields marked * are required.
 - `jwks_uri`*: HTTPS URL of the JWKS.
 - `name`*: Name, unique within the tenant.
 
+## DnsProviderChoice
+
+- `provider_id`*: A DNS provider of the tenant (`/tenants/{tenant}/dns-providers`); Cloudflare only.
+
 ## DnsProviderRequest
 
 - `kind`*: `cloudflare` or `webhook`.
@@ -603,6 +620,14 @@ Fields marked * are required.
 - `allowed_from`*: 1–20 domains or addresses on the tenant's sending domains.
 - `application_id`: Ties the key to an application of the tenant (shown in the console and the audit log).
 - `name`*: 1–100 characters.
+- `smtp`: Also an SMTP submission credential (needs `application_id`): the key gets a username (ADR-0108 §10).
+
+## EmailWebhookInput
+
+- `application_id`: Only events of this application's messages.
+- `description`: At most 200 characters.
+- `events`: Event types (default all).
+- `url`*: `https://…` (`http://` only to localhost).
 
 ## EventInput
 
@@ -887,15 +912,18 @@ Fields marked * are required.
 
 ## SendInput
 
+- `attachments`: Files, at most 20.
 - `bcc`: Receive the message without appearing in its headers.
 - `cc`: Copies, in the headers.
-- `from`*: `noreply@example.com` or `Shop <noreply@example.com>`, on a verified sending domain of the tenant (and allowed for the sending key).
+- `from`*: `noreply@example.com` or `Shop <noreply@example.com>`, on a verified sending domain of the tenant (and allowed for the sending key or binding). For a raw message: the envelope sender, equal to the address of its `From` header.
 - `headers`: Extra headers: `X-…` (except `X-Opngw-…`), `List-Unsubscribe`, `List-Unsubscribe-Post`, `In-Reply-To`, `References`.
 - `html`: HTML; with `text`, a multipart/alternative message.
+- `raw`: A whole MIME message, base64; with it only `from` and `to`.
 - `reply_to`: Where replies go.
-- `subject`*: 1–998 characters.
+- `subject`: 1–998 characters (structured messages).
 - `text`: Plain text; `text`, `html` or both.
-- `to`*: Recipients; To, Cc and Bcc together at most `max_recipients` (default 50).
+- `to`*: Recipients (one address or a list); To, Cc and Bcc together at most `max_recipients`.
+- `unsubscribe`: Adds a one-click unsubscribe link (RFC 8058) for the message's only recipient.
 
 ## SetupLinkInput
 
@@ -926,6 +954,11 @@ Fields marked * are required.
 - `path`
 - `repository`*: HTTPS URL, e.g. `https://github.com/acme/shop`.
 - `token`: Token for a private repository: absent keeps the stored one, empty removes it.
+
+## SuppressionInput
+
+- `address`*
+- `detail`: Why, for people (at most 200 characters).
 
 ## TenantExportInput
 
