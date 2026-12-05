@@ -71,8 +71,14 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   batches of ≤ 100 records / 30 s become `<pipeline>/dt=YYYY-MM-DD/hr=HH/<ms>-<id>.json.gz`
   (gzip NDJSON) in the bucket; at least once, 5 retries, no DLQ; no Parquet/Iceberg/SQL/HTTP
   ingest yet.
+- Wrangler `containers` (`class_name` of a bound Durable Object class, `image` = registry
+  reference, `instance_type` lite/basic/standard-1…4 or `{vcpu, memory_mib}`, `max_instances`
+  1–20, default 10) → `OPNGW_CONTAINERS`; the class gets `ctx.container` and
+  `@cloudflare/containers` works unchanged: one container per object in the environment's
+  network. A Dockerfile as `image` is `unsupported_binding` (push the image first); no
+  `enableInternet: false`, no outbound interception, no `connect()`.
 - Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
-  `vpc_services`, `containers`, `unsafe`. Python Workers:
+  `vpc_services`, `unsafe`. Python Workers:
   `python_worker`.
 
 ## cf CLI projects
