@@ -266,7 +266,9 @@ via `PUT …/applications/{id}/replicas` `{"environment", "component", "replicas
 back to the manifest; `GET …/replicas` lists manifest value, override and what runs).
 
 Containers run on runner nodes ([Runners](https://developers.opngw.com/operators/runners)): images pinned by digest, no privileges,
-one private network per application environment (reach other components by name), `start`
+one private network per application environment (reach other components by name, or by
+`<component>.<application>.internal` / `<component>.<environment>.<application>.internal` for
+your own environments on the same runner; `smtp.opngw` is the SMTP submission host), `start`
 replaces the image's `CMD`, and `OPNGW_APPLICATION`, `OPNGW_ENVIRONMENT`, `OPNGW_COMPONENT` and
 `OPNGW_REPLICA` are set. Listen on the declared port on all interfaces of the container. Without
 `resources` a container gets 1 GiB of memory and one CPU core. With the host firewall

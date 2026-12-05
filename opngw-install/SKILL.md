@@ -319,6 +319,10 @@ control_listen = "0.0.0.0:8447"  # where the control plane serves it (inside the
 upstream = ["storage:9000"]      # default: bindings.storage
 domain = "pub.example.com"       # managed URLs <bucket id>.pub.example.com; none without it
 rate_limit_per_minute = 1200     # per client address on managed URLs
+[hosting.internal_dns]            # runners' internal DNS (ADR-0118), on by default
+upstreams = ["9.9.9.9"]          # ip or ip:port, at most 4; default: the host's resolvers
+service_addresses = ["10.0.0.2"] # smtp.opngw (where containers reach the control plane)
+ttl_seconds = 60                 # services and node names; components always 5 s
 
 [[platform_route]]               # the gateway serves the consoles itself (no other proxy)
 host = "app.example.com"
