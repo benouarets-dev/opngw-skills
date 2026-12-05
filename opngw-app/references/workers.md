@@ -31,7 +31,10 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   Analytics Engine's columns) and `mtls_certificates` (secrets `<BINDING>_MTLS_CERT` and
   `_KEY`, PEM).
 - `renamed_classes` (and `transferred_classes` from the Worker itself) keep a Durable Object's
-  storage (`resources.<r>.storage_class`).
+  storage (`resources.<r>.storage_class`); `transferred_classes` from another Worker add
+  `resources.<r>.application` (that application's key and objects, copied once from its newest
+  backup after it stopped running the class: deploy the source without the class first; without
+  such a backup the deployment requests one and fails with `waiting for a backup`).
 - Wrangler `vectorize` (`binding`, `index_name`) becomes a `kind: vectorize` resource named after
   `index_name` (metric cosine, dimensions fixed by the first write) stored in the project's
   PostgreSQL resource, or in `vectorize` added for it (`store_added`; several: `store_chosen`); see
@@ -50,8 +53,9 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   `env.LOADER.get(id, () => ({ compatibilityDate, mainModule, modules, env, globalOutbound }))`
   loads a Worker into the same isolate host; it sees only the `env` given, reaches public
   addresses unless `globalOutbound: null`; no CPU limit per loaded Worker; caches empty on restart.
-- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
-  `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `pipelines`, `unsafe`. Python Workers: `python_worker`.
+- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`, `media`,
+  `vpc_services`, `containers`, `dispatch_namespaces`, `pipelines`, `unsafe`. Python Workers:
+  `python_worker`.
 
 ## cf CLI projects
 
