@@ -65,6 +65,8 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses, newest deployment and the runner that holds their Durable Objects. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/changes` | The change streams of an environment's live deployment with their state. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/changes/{resource}/events` | Events still in a stream's source, oldest first, a page at a time; reading consumes nothing. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/changes/{resource}/webhooks/{webhook}/deliveries` | Batches of a database webhook, newest first, a page at a time (the 100 newest are kept). |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/changes/{resource}/webhooks/{webhook}/retry` | Lets a failing database webhook try again at the next pass instead of after its backoff. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/cron` | The cron triggers of an environment's live version, with the next time each fires and its newest fire. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv` | The KV namespaces of an environment's live version. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/kv/{name}/keys` | Keys of a KV namespace by prefix, in the order of their bytes. |  |

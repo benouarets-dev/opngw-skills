@@ -39,3 +39,30 @@ schemas and `opngw_*` schemas.
   `status` (`starting`/`active`/`reset`/`error`), `error`, `head`, `pending`, `oldest_pending_at`.
 - `GET …/changes/{resource}/events?after=<cursor>&limit=1–100` → `{"events", "cursor"}`; reading
   consumes nothing. Events stay until every webhook delivered them, at most `retention`.
+
+## Webhooks
+
+```text
+changes:
+  webhooks:                       # ≤ 10 per resource
+    - name: new-orders            # [a-z0-9-], ≤ 40, starts with a letter
+      tables: [orders]            # optional; must be captured
+      events: [insert, update]    # optional; insert/update/delete/truncate (truncate: PostgreSQL)
+      queue: order-events         # a kind: queue resource …
+    - name: audit
+      workflow: audit             # … or a kind: workflow component (counts as its trigger)
+```
+
+- Queue: one message per event, JSON body = event + `"webhook"`, id
+  `chg-<resource>-<webhook>-<cursor>` (insert ignores an id still queued). Workflow: one instance
+  per event, `params` = event + `"webhook"`, instance id `<webhook>-<cursor>` (existing id =
+  delivered).
+- At least once, in order, own cursor per webhook (migration 0151). Failure: retry after 1 s,
+  doubling to 5 min; events older than `retention` are then `dropped`. New webhook starts at the
+  newest event; removed webhook loses cursor and history. The source is trimmed up to the oldest
+  webhook cursor.
+- SDK: `parseDatabaseChange(body)` (TS), `ParseDatabaseChange` (Go), `parse_database_change`
+  (Python), `DatabaseChange::parse` (Rust).
+- API: `GET …/changes` lists webhooks (`cursor`, `delivered`, `dropped`, `attempts`,
+  `next_attempt_at`, `last_error`); `GET …/changes/{db}/webhooks/{w}/deliveries` (100 newest,
+  paged by `cursor`); `POST …/changes/{db}/webhooks/{w}/retry` (`config:deploy`, audited).
