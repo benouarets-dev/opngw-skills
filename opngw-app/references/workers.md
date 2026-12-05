@@ -46,9 +46,12 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   each invocation the consumer's `tail(events)` gets Cloudflare's `TraceItem`s (logs, exceptions,
   outcome, event; credentials `REDACTED`). Best effort, no retries; a tail invocation's own events
   are not passed on; over 1 MiB the logs are dropped (`truncated`).
+- Wrangler `worker_loaders` (`binding`) is workerd's Worker Loader (`OPNGW_WORKER_LOADERS`):
+  `env.LOADER.get(id, () => ({ compatibilityDate, mainModule, modules, env, globalOutbound }))`
+  loads a Worker into the same isolate host; it sees only the `env` given, reaches public
+  addresses unless `globalOutbound: null`; no CPU limit per loaded Worker; caches empty on restart.
 - Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
-  `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `worker_loaders`, `pipelines`,
-  `unsafe`. Python Workers: `python_worker`.
+  `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `pipelines`, `unsafe`. Python Workers: `python_worker`.
 
 ## cf CLI projects
 
