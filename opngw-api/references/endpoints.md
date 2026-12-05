@@ -228,6 +228,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/email/domains` | Adds a sending domain: generates its DKIM key (sealed in the vault) and returns the DNS plan. Sending from it starts once `verify` finds the required records. | `EmailDomainInput` |
 | `DELETE /tenants/{tenant}/email/domains/{domain}` | Removes a sending domain and its DKIM key; waiting messages from it fail. Its DNS records stay until they are removed at the DNS provider. |  |
 | `GET /tenants/{tenant}/email/domains/{domain}` | A sending domain with its DNS plan and the result of the last check. |  |
+| `PATCH /tenants/{tenant}/email/domains/{domain}` | Changes the settings of a sending domain (ADR-0117 §7). | `EmailDomainSettings` |
 | `POST /tenants/{tenant}/email/domains/{domain}/dns/apply` | Opts the domain into automatic DNS: creates exactly the records the preview shows as `create` (each marked with an operation id stored first, so a retry never makes a second one), tracks their ids, updates tracked records whose planned value changed, and reports conflicts, which it leaves alone. Verifying the domain stays its own step (records need to propagate). | `DnsProviderChoice` |
 | `POST /tenants/{tenant}/email/domains/{domain}/dns/preview` | Compares every planned record with the provider's records at its exact name; changes nothing. | `DnsProviderChoice` |
 | `POST /tenants/{tenant}/email/domains/{domain}/dns/rollback` | Deletes the records automatic DNS created, each only after re-checking its zone, marker and content; a record changed outside opngw stays (reported, still tracked). With nothing left tracked the domain is back to manual DNS. |  |
@@ -237,13 +238,21 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/email/keys` | Creates a sending key bound to From domains or addresses; the secret is not shown again. | `EmailKeyInput` |
 | `DELETE /tenants/{tenant}/email/keys/{id}` | Revokes a sending key. |  |
 | `GET /tenants/{tenant}/email/messages` | The tenant's messages, newest first (a sending key sees its own only). |  |
-| `POST /tenants/{tenant}/email/messages` | Sends a message: checks From, recipients and limits, queues it and answers at once (202); the worker signs it with the domain's DKIM key and hands it to the relay. The delivery status is at `GET …/email/messages/{id}`. With an `Idempotency-Key` header, the same request within 24 hours returns the first message (200, `Idempotent-Replayed: true`) instead of sending again. A raw message (`from`, `to`, `raw`) is sent as it is, completed and signed (ADR-0108 §9). | `SendInput` |
-| `GET /tenants/{tenant}/email/messages/{id}` | A message's delivery status (a sending key sees its own only). |  |
+| `POST /tenants/{tenant}/email/messages` | Deprecated (removed in 0.3.0; use `POST …/email/sending/send` and `…/send_raw`, ADR-0117). Sends a message: checks From, recipients and limits, queues it and answers at once (202); the worker signs it with the domain's DKIM key and hands it to the relay. The delivery status is at `GET …/email/messages/{id}`. With an `Idempotency-Key` header, the same request within 24 hours returns the first message (200, `Idempotent-Replayed: true`) instead of sending again. A raw message (`from`, `to`, `raw`) is sent as it is, completed and signed (ADR-0108 §9). | `SendInput` |
+| `GET /tenants/{tenant}/email/messages/{id}` | A message's delivery status (a sending key sees its own only). `id` is the message's UUID or its `Message-ID` (`<…@domain>`, Cloudflare's `message_id`). |  |
 | `GET /tenants/{tenant}/email/messages/{id}/events` | The events of one message, newest first (a sending key sees its own messages only). |  |
 | `GET /tenants/{tenant}/email/metrics` | Sent, delivered, bounced, complained … per day and sending domain, with the bounce and complaint rates. |  |
-| `GET /tenants/{tenant}/email/suppressions` | The tenant's suppression list. |  |
-| `POST /tenants/{tenant}/email/suppressions` | Adds an address to the suppression list (reason `manual`). | `SuppressionInput` |
-| `DELETE /tenants/{tenant}/email/suppressions/{address}` | Removes an address from the suppression list: mail goes to it again. |  |
+| `POST /tenants/{tenant}/email/sending/send` | Sends an email (Cloudflare's `POST /accounts/{account_id}/email/sending/send`): the structured builder, checked, queued and answered at once; delivery results arrive as events and webhooks. Sending keys (`Bearer opngw_mail_…`) or members with `config:write`. With an `Idempotency-Key` header, the same request within 24 hours answers the first result again. | `SendInput` |
+| `POST /tenants/{tenant}/email/sending/send_raw` | Sends a raw MIME email (Cloudflare's `POST …/email/sending/send_raw`): `from` and `recipients` are the envelope; the message is completed (Message-ID, Date) and signed. | `SendRawInput` |
+| `GET /tenants/{tenant}/email/sending/suppressions` | The tenant's suppressions, newest first (Cloudflare's list call); expired entries are not listed. |  |
+| `POST /tenants/{tenant}/email/sending/suppressions` | Adds a manual suppression (Cloudflare's create call); an existing mutable entry of the same address and scope is replaced. | `SuppressionCreate` |
+| `POST /tenants/{tenant}/email/sending/suppressions/bulk` | Imports suppressions (Cloudflare's bulk call): items with the same address and scope are deduplicated, read-only entries are skipped, existing mutable ones replaced; at most 1,000 items and 10 imports per minute. | `SuppressionImport` |
+| `DELETE /tenants/{tenant}/email/sending/suppressions/{id}` | Deletes a suppression (Cloudflare's delete call): mail goes to the address again in its scope. |  |
+| `GET /tenants/{tenant}/email/sending/suppressions/{id}` | One suppression. |  |
+| `PATCH /tenants/{tenant}/email/sending/suppressions/{id}` | Changes the expiry or note of a suppression (Cloudflare's edit call): `expires_at: null` makes it permanent, `note: ""` clears the note; the scope cannot change. |  |
+| `GET /tenants/{tenant}/email/suppressions` | Deprecated (removed in 0.3.0; use `GET …/email/sending/suppressions`): the tenant's suppression list, every scope. |  |
+| `POST /tenants/{tenant}/email/suppressions` | Deprecated (removed in 0.3.0; use `POST …/email/sending/suppressions`): adds an address to the suppression list (a `manual` `account` entry). | `SuppressionInput` |
+| `DELETE /tenants/{tenant}/email/suppressions/{address}` | Deprecated (removed in 0.3.0; use `DELETE …/email/sending/suppressions/{id}`): removes every mutable entry of an address: mail goes to it again. |  |
 | `GET /tenants/{tenant}/email/webhooks` | The tenant's webhooks for delivery events. |  |
 | `POST /tenants/{tenant}/email/webhooks` | Creates a webhook; the signing secret is not shown again. | `EmailWebhookInput` |
 | `DELETE /tenants/{tenant}/email/webhooks/{id}` | Deletes a webhook and its pending deliveries. |  |
@@ -615,6 +624,11 @@ Fields marked * are required.
 - `subdomain`: Labels in front of the zone, e.g. `mail` for `mail.example.com`; empty or missing for the zone itself.
 - `zone`: The DNS zone, e.g. `example.com`.
 
+## EmailDomainSettings
+
+- `drop_suppressed_recipients`: Drop suppressed recipients instead of failing the send.
+- `enabled`: Turns sending on or off (wrangler's `email sending enable`/`disable`).
+
 ## EmailKeyInput
 
 - `allowed_from`*: 1–20 domains or addresses on the tenant's sending domains.
@@ -912,18 +926,24 @@ Fields marked * are required.
 
 ## SendInput
 
-- `attachments`: Files, at most 20.
+- `attachments`: Files, at most 32.
 - `bcc`: Receive the message without appearing in its headers.
 - `cc`: Copies, in the headers.
-- `from`*: `noreply@example.com` or `Shop <noreply@example.com>`, on a verified sending domain of the tenant (and allowed for the sending key or binding). For a raw message: the envelope sender, equal to the address of its `From` header.
-- `headers`: Extra headers: `X-…` (except `X-Opngw-…`), `List-Unsubscribe`, `List-Unsubscribe-Post`, `In-Reply-To`, `References`.
+- `from`*: `noreply@example.com`, `Shop <noreply@example.com>` or `{address, name}`, on a verified sending domain of the tenant (and allowed for the sending key or binding). For a raw message: the envelope sender, equal to the address of its `From` header.
+- `headers`: Custom headers after Cloudflare's rules: `X-…` (except `X-Opngw-…`) and the allowlist (ADR-0117 §5).
 - `html`: HTML; with `text`, a multipart/alternative message.
-- `raw`: A whole MIME message, base64; with it only `from` and `to`.
+- `raw`: Deprecated (`…/email/sending/send_raw`): a whole MIME message, base64; with it only `from` and `to`.
 - `reply_to`: Where replies go.
 - `subject`: 1–998 characters (structured messages).
 - `text`: Plain text; `text`, `html` or both.
-- `to`*: Recipients (one address or a list); To, Cc and Bcc together at most `max_recipients`.
-- `unsubscribe`: Adds a one-click unsubscribe link (RFC 8058) for the message's only recipient.
+- `to`: Recipients (an address or a list); To, Cc and Bcc together at most 50, at least one.
+- `unsubscribe`: opngw: adds a one-click unsubscribe link (RFC 8058) for the message's only recipient.
+
+## SendRawInput
+
+- `from`*: The envelope sender, on a verified sending domain.
+- `mime_message`*: The whole MIME message (RFC 5322 headers and body), as text.
+- `recipients`*: The envelope recipients.
 
 ## SetupLinkInput
 
@@ -954,6 +974,17 @@ Fields marked * are required.
 - `path`
 - `repository`*: HTTPS URL, e.g. `https://github.com/acme/shop`.
 - `token`: Token for a private repository: absent keeps the stored one, empty removes it.
+
+## SuppressionCreate
+
+- `email`*
+- `expires_at`: RFC 3339; omitted or `null` = never.
+- `note`: At most 1,000 characters.
+- `scope`
+
+## SuppressionImport
+
+- `items`*: At most 1,000 items like the create call's body (a plain address string also works).
 
 ## SuppressionInput
 
