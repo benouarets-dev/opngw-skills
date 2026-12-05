@@ -39,8 +39,8 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
 - Wrangler `browser` (`binding`) becomes a `kind: browser` resource (headless Chromium per session
   on the runner; `remote` ignored); see [references/browser.md](references/browser.md).
 - Wrangler `send_email` becomes a `kind: email` resource (the address fields as they are);
-  `images` is a pass-through binding (`OPNGW_IMAGES_BINDING`: `info()` and unchanged `output()`,
-  warning `images_passthrough`).
+  `images` becomes a `kind: images` resource (real transformations and `/cdn-cgi/image/`,
+  [references/images.md](references/images.md)).
 - Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
   `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `worker_loaders`, `pipelines`,
   `tail_consumers`, `unsafe`. Python Workers: `python_worker`.
