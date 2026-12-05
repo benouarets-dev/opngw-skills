@@ -41,9 +41,14 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
 - Wrangler `send_email` becomes a `kind: email` resource (the address fields as they are);
   `images` becomes a `kind: images` resource (real transformations and `/cdn-cgi/image/`,
   [references/images.md](references/images.md)).
+- Wrangler `tail_consumers` (`service`, `environment`; at most 8) become `kind: service`
+  resources `tail-<service>` kept out of `env` (`OPNGW_TAIL_CONSUMERS`, `OPNGW_SCRIPT_NAME`): after
+  each invocation the consumer's `tail(events)` gets Cloudflare's `TraceItem`s (logs, exceptions,
+  outcome, event; credentials `REDACTED`). Best effort, no retries; a tail invocation's own events
+  are not passed on; over 1 MiB the logs are dropped (`truncated`).
 - Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
   `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `worker_loaders`, `pipelines`,
-  `tail_consumers`, `unsafe`. Python Workers: `python_worker`.
+  `unsafe`. Python Workers: `python_worker`.
 
 ## cf CLI projects
 
