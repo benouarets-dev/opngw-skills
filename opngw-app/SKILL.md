@@ -469,7 +469,10 @@ opngw env pull                               # variables to .env.local; secret v
 
 Never pass a secret value as an argument. `deploy --wait` exits 1 when the deployment fails or is
 superseded; `--app <name|id>` replaces the link in pipelines (with `OPNGW_TOKEN`), `--json` gives
-data. An application with a connected repository deploys the `opngw.yaml` of its branch, so
+data. A live deployment can still carry `warnings` (`routes_withheld`: `directory_unverified`:
+routes naming the user directory answer 401 until its domain is verified; `directory_missing`: they
+are left out); `deploy` prints them instead of `Ready.`, and the deployment and environment APIs carry
+them. An application with a connected repository deploys the `opngw.yaml` of its branch, so
 `deploy` does not store the local file then.
 
 A Workers project needs no manifest: `opngw deploy` and `opngw translate` work from the Wrangler
