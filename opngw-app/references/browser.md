@@ -28,8 +28,10 @@ await browser.close()
 `acquire`, `connect(env.BROWSER, sessionId)`, `sessions`, `history`, `limits` of both libraries
 work. The binding itself has `fetch` (Cloudflare's `/v1/devtools/browser…` paths),
 `acquire({ keepAlive })`, `launch`, `connectSession`, `listSessions`, `getSession`,
-`closeSession`, `history`, `limits` and `quickAction(action, body)` → `Response`. Live View,
-`script`, `devtools.*`, `recording`, `guardrails`, `outboundByHost` throw `unsupported_in_opngw`.
+`closeSession`, `history`, `limits`, `quickAction(action, body)` → `Response` and
+`getLiveView(sessionId, { targetId, mode, liveViewUrlExpiresInMs })` → `{ liveViewUrl,
+devtoolsFrontendUrl, expiresAt }`. `script`, `devtools.*`, `recording`, `guardrails`,
+`outboundByHost` throw `unsupported_in_opngw`.
 
 ## Containers (SDK)
 
@@ -37,8 +39,21 @@ work. The binding itself has `fetch` (Cloudflare's `/v1/devtools/browser…` pat
 Rust): `acquire(keepAliveMs?)` → session id, `webSocketUrl(id)` (Go `WebSocketURL`, Python and
 Rust `websocket_url`; for `puppeteer.connect({
 browserWSEndpoint })`, Playwright `connectOverCDP`, chromedp, pyppeteer), `sessions`, `history`,
-`limits`, `getSession`, `closeSession`, and the quick actions. `opngw dev` answers
-`unsupported_in_dev` (501).
+`limits`, `getSession`, `closeSession`, the quick actions and the signed Live View URL
+`liveViewUrl(id, { targetId, mode, expiresInMs })` (Go `LiveViewURL(ctx, id, LiveViewOptions)`,
+Python `live_view_url(id, target_id=, mode=, expires_in_ms=)`, Rust
+`live_view_url(&id, &LiveViewOptions)`). `opngw dev` answers `unsupported_in_dev` (501).
+
+## Live View
+
+- A signed URL (`mode` `view` or `interactive`, 5 min to connect by default, at most 1 h) opens
+  the console page `/browser/live/<token>`; no sign-in, so treat it as a credential.
+  Interactive use is audited.
+- Console: application → environment → **Browser sessions** (open sessions with pages, history,
+  limits, close, watch, take control). API: `GET …/environments/{e}/browser/sessions`,
+  `DELETE …/sessions/{id}` (config:deploy), `POST …/sessions/{id}/live_url`, WebSocket
+  `…/sessions/{id}/live?mode=view|interactive` (bearer token; view needs config:read,
+  interactive config:deploy) and `/api/v1/browser/live/<token>`.
 
 ## Quick actions
 
@@ -64,4 +79,9 @@ title, finalUrl}, errors}`; failures `{success: false, errors: [{code, message}]
   `max_concurrent_sessions` 10 (≤ 200), `new_sessions_per_minute` 60 (≤ 180),
   `max_keep_alive_ms` 600000 (≤ 1200000), `quick_actions_per_minute` 600 (≤ 1800); enforced per
   runner. Over a limit: 429 `Rate limit exceeded` / `too_many_sessions`.
-- Browsers reach the internet like the runner's containers, never the environments' networks.
+- Egress: browsers reach **public addresses only** (an HTTP proxy in the runner's agent;
+  RFC 1918, loopback, link-local incl. 169.254.169.254, CGNAT, ULA, the runner's own and the
+  control plane's addresses are refused: 403 page or `net::ERR_TUNNEL_CONNECTION_FAILED`,
+  quick actions 422 code 2002). Private networks per environment only by the installation's
+  operators: `PUT /api/v1/tenants/{t}/applications/{a}/environments/{e}/browser/egress`
+  `{"allow_networks": ["10.0.5.0/24"]}` (≥ /8 IPv4, ≥ /16 IPv6, at most 32).
