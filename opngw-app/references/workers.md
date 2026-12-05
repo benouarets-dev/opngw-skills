@@ -32,10 +32,14 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   `_KEY`, PEM).
 - `renamed_classes` (and `transferred_classes` from the Worker itself) keep a Durable Object's
   storage (`resources.<r>.storage_class`).
+- Wrangler `vectorize` (`binding`, `index_name`) becomes a `kind: vectorize` resource named after
+  `index_name` (metric cosine, dimensions fixed by the first write) stored in the project's
+  PostgreSQL resource, or in `vectorize` added for it (`store_added`; several: `store_chosen`); see
+  [references/vectorize.md](references/vectorize.md).
 - Wrangler `send_email` becomes a `kind: email` resource (the address fields as they are);
   `images` is a pass-through binding (`OPNGW_IMAGES_BINDING`: `info()` and unchanged `output()`,
   warning `images_passthrough`).
-- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`, `vectorize`, `browser`,
+- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`, `browser`,
   `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `worker_loaders`, `pipelines`,
   `tail_consumers`, `unsafe`. Python Workers: `python_worker`.
 
