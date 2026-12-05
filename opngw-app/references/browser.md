@@ -82,6 +82,7 @@ title, finalUrl}, errors}`; failures `{success: false, errors: [{code, message}]
 - Egress: browsers reach **public addresses only** (an HTTP proxy in the runner's agent;
   RFC 1918, loopback, link-local incl. 169.254.169.254, CGNAT, ULA, the runner's own and the
   control plane's addresses are refused: 403 page or `net::ERR_TUNNEL_CONNECTION_FAILED`,
-  quick actions 422 code 2002). Private networks per environment only by the installation's
+  quick actions 422 code 2002; the runner host resolves names, an unknown name or a host that
+  does not answer is a 502 page instead). Private networks per environment only by the installation's
   operators: `PUT /api/v1/tenants/{t}/applications/{a}/environments/{e}/browser/egress`
   `{"allow_networks": ["10.0.5.0/24"]}` (≥ /8 IPv4, ≥ /16 IPv6, at most 32).
