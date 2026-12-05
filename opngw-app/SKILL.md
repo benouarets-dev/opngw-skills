@@ -273,6 +273,9 @@ What an environment still needs: `GET …/applications/{id}/inputs`; a deploymen
 with `422 missing_inputs`. Verify `X-Opngw-Identity` against `${OPNGW_IDENTITY_AUDIENCE}` (the
 component's pool) and the JWKS at `https://<host>/.well-known/opngw/jwks.json`.
 
+SQLite as on D1: FTS5 full-text search and read replicas with D1's Sessions API
+(`withSession`, bookmarks, ADR-0125); details in [references/sqlite.md](references/sqlite.md).
+
 SQLite first (ADR-0083 addendum): starter manifests (`POST …/applications` with `starter`, the
 wizard, `…/applications/detect`) declare `db: { kind: sqlite }`; `starter.database` is `sqlite`
 (default), `postgres` or `none`. Pick `kind: postgres` only for many concurrent writers,

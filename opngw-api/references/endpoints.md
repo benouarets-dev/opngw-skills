@@ -191,6 +191,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/databases` | Creates a database. | `DatabaseInput` |
 | `DELETE /tenants/{tenant}/databases/{id}` | Removes a database; database nodes delete its file. |  |
 | `GET /tenants/{tenant}/databases/{id}` | One database. |  |
+| `PATCH /tenants/{tenant}/databases/{id}` | Changes a database: its read replication (ADR-0125). | `DatabaseUpdate` |
 | `POST /tenants/{tenant}/databases/{id}/editor/query` | Runs one statement on a SQLite database: read-only unless `write` (refused with `403 read_only` when it would write). | `QueryInput` |
 | `GET /tenants/{tenant}/databases/{id}/editor/schemas` | The schemas of a SQLite database: `main`. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables` | Tables and views of a SQLite database. |  |
@@ -548,6 +549,11 @@ Fields marked * are required.
 
 - `max_bytes`: Size limit in bytes (default 1 GiB, at most 10 GiB).
 - `name`*: 1–63 lowercase letters, digits and hyphens; unique in the tenant.
+- `read_replication`
+
+## DatabaseUpdate
+
+- `read_replication`*
 
 ## DeployInput
 
