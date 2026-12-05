@@ -1,7 +1,7 @@
 # Installer for agents without Node.js: uvx --from "git+https://github.com/benouarets-dev/opngw-skills" opngw-skills
 [project]
 name = "opngw-skills"
-version = "0.1.12"
+version = "0.1.13"
 description = "Agent skills for opngw, the self-hosted API gateway"
 readme = "README.md"
 license = "AGPL-3.0-only AND MIT"
