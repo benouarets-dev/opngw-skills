@@ -4,7 +4,7 @@ Headless Chromium like Cloudflare Browser Run / Browser Rendering (opngw ADR-013
 a container of its own on the environment's runner (Chromium's headless shell, 1 CPU, 1 GiB),
 removed when it ends; nothing runs without a session.
 
-```yaml
+```text
 resources:
   browser: { kind: browser, binding: BROWSER }   # binding: the name in env of isolates
 ```
