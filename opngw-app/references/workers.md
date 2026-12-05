@@ -1,0 +1,65 @@
+# Workers projects on opngw
+
+ADR-0122; every key and diagnostic code: [Wrangler configuration](https://developers.opngw.com/reference/wrangler).
+
+## The build
+
+`preset: wrangler` (ADR-0122, on `kind: isolate` and on `kind: workflow` with `isolate:`) is what
+the Wrangler translation writes: a Debian Node 22 build installs, runs the framework's build
+(`build.command`, else the `build` script unless it deploys itself), runs the project's own
+`wrangler deploy --dry-run --outdir` (framework redirects included) and packs `/worker` (main
+module `index.js`) and `/opngw` (static assets with their manifest, D1 migrations). Build
+arguments `WRANGLER_CONFIG`, `WRANGLER_MAIN`, `WRANGLER_ENVS`, `WRANGLER_ASSETS`, `WRANGLER_D1`;
+the control plane adds `OPNGW_ENVIRONMENT`.
+
+The runner serves the assets (Cloudflare's `html_handling`, `not_found_handling`,
+`run_worker_first`, `_headers`, `_redirects`, ETags), applies D1 migrations before the first
+request, runs `OPNGW_WORKFLOW_CLASS` (a `WorkflowEntrypoint`) for workflow components and gives
+the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can carry
+`binding: DB`: its name in `env` (a JavaScript identifier, unique; default the resource name).
+
+## Runtime APIs
+
+- D1 `withSession`, KV bulk `get`, R2 multipart uploads, the Cache API (`caches.default`,
+  `caches.open()`: one cache per environment in the runner's memory, Cloudflare's storage rules,
+  ranges and conditional matches) and service binding RPC to a `WorkerEntrypoint`
+  (`services[].entrypoint` → `resources.<r>.entrypoint`; values JSON can carry: no functions,
+  `RpcTarget` stubs or streams) work. D1 `dump()` rejects with `D1_DUMP_ERROR`, as on Cloudflare.
+- The runner provides `version_metadata` (the deployment's id and time), `ratelimits` (windows of
+  10 or 60 s per isolate and key), `secrets_store_secrets` (the application secret
+  `secret_name`), `analytics_engine_datasets` (a SQLite resource `analytics-<dataset>`, rows in
+  Analytics Engine's columns) and `mtls_certificates` (secrets `<BINDING>_MTLS_CERT` and
+  `_KEY`, PEM).
+- `renamed_classes` (and `transferred_classes` from the Worker itself) keep a Durable Object's
+  storage (`resources.<r>.storage_class`).
+- Wrangler `send_email` becomes a `kind: email` resource (the address fields as they are);
+  `images` is a pass-through binding (`OPNGW_IMAGES_BINDING`: `info()` and unchanged `output()`,
+  warning `images_passthrough`).
+- Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`, `vectorize`, `browser`,
+  `media`, `vpc_services`, `containers`, `dispatch_namespaces`, `worker_loaders`, `pipelines`,
+  `tail_consumers`, `unsafe`. Python Workers: `python_worker`.
+
+## cf CLI projects
+
+A `cloudflare.config.ts`-only project (new vinext) is evaluated by its own Vite build: the dry
+run answers `deferred: true` and a provisional manifest until `build_output` (the build's
+output with its `opngw:config` lines) is given; deployments translate it after the build, before
+anything is provisioned. The Dockerfile prints the configuration Wrangler used in a step after
+the pack (`node /opngw-pack.mjs --print-config`, never cached: the control plane passes the
+deployment as `OPNGW_BUILD`). A cf CLI project without Vite fails the build with
+`cloudflare_config_ts`; it needs a `wrangler.jsonc`.
+
+## The CLI
+
+A Workers project (`wrangler.jsonc`, `wrangler.json` or `wrangler.toml`, no `opngw.yaml`; ADR-0122,
+guide [Deploy a Workers project](https://developers.opngw.com/developers/applications/workers))
+needs no manifest: `opngw link` and `opngw deploy` send the Wrangler file (with `package.json` and
+`.dev.vars.example`) to the dry run `POST …/applications/translate`, print the diagnostics grouped
+by level with key path and docs link, stop on any error (exit 1, nothing stored or deployed) and
+otherwise deploy the translation without writing a file. A deployment the control plane refuses
+(`422 wrangler_unsupported`) is printed the same way.
+
+```sh
+opngw translate --host web.example.com       # opngw.yaml it deploys with + diagnostics; writes nothing
+opngw translate --write                      # keep it as ./opngw.yaml (then it wins over wrangler.*)
+```

@@ -182,23 +182,9 @@ script; static via BusyBox httpd from `dist`/`build`/`out`/`public`; Go distrole
 preset and returns a starter manifest (for a Workers project: preset `wrangler`, kind `isolate`,
 the translation, `framework` and `diagnostics`).
 
-`preset: wrangler` (ADR-0122, on `kind: isolate` and on `kind: workflow` with `isolate:`) is what
-the Wrangler translation writes: a Debian Node 22 build installs, runs the framework's build
-(`build.command`, else the `build` script unless it deploys itself), runs the project's own
-`wrangler deploy --dry-run --outdir` (framework redirects included) and packs `/worker` (main
-module `index.js`) and `/opngw` (static assets with their manifest, D1 migrations). Build
-arguments `WRANGLER_CONFIG`, `WRANGLER_MAIN`, `WRANGLER_ENVS`, `WRANGLER_ASSETS`, `WRANGLER_D1`;
-the control plane adds `OPNGW_ENVIRONMENT`. The runner serves the assets (Cloudflare's
-`html_handling`, `not_found_handling`, `run_worker_first`, `_headers`, `_redirects`, ETags),
-applies D1 migrations before the first request, runs `OPNGW_WORKFLOW_CLASS` (a
-`WorkflowEntrypoint`) for workflow components and gives the names in `OPNGW_JSON_VARS` as JSON
-values. Any resource isolates reach can carry `binding: DB`: its name in `env` (a JavaScript
-identifier, unique; default the resource name). D1 `withSession`, KV bulk `get` work; R2
-multipart, D1 `dump()` and service binding RPC throw `unsupported_in_opngw`. Wrangler `send_email`
-becomes a `kind: email` resource (the address fields as they are); `images` is a pass-through
-binding (`OPNGW_IMAGES_BINDING`: `info()` and unchanged `output()`, warning `images_passthrough`);
-`cloudflare.config.ts`-only projects (new vinext) and Python Workers are refused
-(`cloudflare_config_ts`, `python_worker`).
+`preset: wrangler` (ADR-0122) builds a Workers project without `opngw.yaml`: the Wrangler file is
+translated on every deployment and the code runs unchanged; what each key and binding becomes,
+the runtime APIs and the CLI flow are in [references/workers.md](references/workers.md).
 
 Live (ADR-0102): `GET …/applications/{id}/logs/stream?environment=&component=` is a server-sent
 event stream (`event: line` JSON `{component, replica, stream, time, text}`, last 100 lines
@@ -458,18 +444,8 @@ superseded; `--app <name|id>` replaces the link in pipelines (with `OPNGW_TOKEN`
 data. An application with a connected repository deploys the `opngw.yaml` of its branch, so
 `deploy` does not store the local file then.
 
-A Workers project (`wrangler.jsonc`, `wrangler.json` or `wrangler.toml`, no `opngw.yaml`; ADR-0122,
-guide [Deploy a Workers project](https://developers.opngw.com/developers/applications/workers))
-needs no manifest: `opngw link` and `opngw deploy` send the Wrangler file (with `package.json` and
-`.dev.vars.example`) to the dry run `POST …/applications/translate`, print the diagnostics grouped
-by level with key path and docs link, stop on any error (exit 1, nothing stored or deployed) and
-otherwise deploy the translation without writing a file. A deployment the control plane refuses
-(`422 wrangler_unsupported`) is printed the same way.
-
-```sh
-opngw translate --host web.example.com       # opngw.yaml it deploys with + diagnostics; writes nothing
-opngw translate --write                      # keep it as ./opngw.yaml (then it wins over wrangler.*)
-```
+A Workers project needs no manifest: `opngw deploy` and `opngw translate` work from the Wrangler
+file ([references/workers.md](references/workers.md)).
 
 Every organization has an image registry on `registry.<domain>` (guide [Image registry](https://developers.opngw.com/developers/registry)): images are
 `registry.<domain>/<organization-slug>/<path>:<tag>`. People never type a password or token: run

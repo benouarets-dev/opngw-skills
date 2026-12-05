@@ -1002,7 +1002,8 @@ Fields marked * are required.
 ## TranslateInput
 
 - `branch`
-- `files`: File contents by path relative to the project directory; read are `wrangler.json`, `wrangler.jsonc`, `wrangler.toml`, `package.json` and `.dev.vars.example`.
+- `build_output`: The output of the project's build with the generated Dockerfile (at most 1 MiB, its end is enough): a cf CLI project (`cloudflare.config.ts`) is then translated from the configuration the build wrote (ADR-0122 addendum 2026-12-05), as deployments do.
+- `files`: File contents by path relative to the project directory; read are `wrangler.json`, `wrangler.jsonc`, `wrangler.toml`, `package.json`, `.dev.vars.example` and `cloudflare.config.ts`.
 - `host`: The route's host when the configuration has no routes (the stand-in for `workers.dev`).
 - `installation_id`
 - `path`
