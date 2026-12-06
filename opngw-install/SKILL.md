@@ -380,6 +380,11 @@ auto_interval_secs = 900         # how often automatic updates look for a releas
 trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified without a TXT record
 ```
 
+- `install.sh --postgres` (bundled postgres:17, password in `.env`) or `--database-url postgres://…`
+  puts the control plane database on PostgreSQL; `--control-replicas N` (N > 1 needs one of them)
+  adds `control-2 … control-N` in `.opngw/compose.control.yml` (alias `control`, no host ports,
+  healthcheck `opngw-control ready`); one instance holds the jobs lease (ADR-0151). Existing
+  SQLite data: stop, `opngw-control --migrate-to postgres://…`, then rerun install.sh.
 - `install.sh --trusted-domains lab.example.com,…` writes `[domains]` and keeps it in `.env`
   (`TRUSTED_DOMAINS`). Never list a suffix tenants can register names under.
 
