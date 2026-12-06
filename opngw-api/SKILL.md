@@ -175,6 +175,15 @@ generate` is the older single-object form, `…/credentials/{username}/revoke` e
 is 1–172800 s. Usage per key and day: `GET …/realtime/usage?days=30`. A 503 `turn_not_configured`
 means the operator has not set `[realtime.turn] hosts`.
 
+Calls and meetings (ADR-0155/0156): a realtime app's secret authenticates Cloudflare Realtime
+SFU's API under `$OPNGW_URL/realtime/v1/apps/$APP/sessions/…` (`new`, `{id}/tracks/new`,
+`{id}/renegotiate`, `{id}/tracks/close`, `{id}/tracks/update`, `GET {id}`); meetings, presets and
+participants live under `…/api/tenants/$TENANT/realtime/kit/$APP/` (`meetings`,
+`meetings/{id}/participants` → `{token}`, `presets`); participants join with
+`wss://<api>/realtime/v1/kit/join?token=…` (the client kits do this). Open sessions:
+`GET …/realtime/sessions`. `503 no_media_node` means no media node is connected
+(`opngw-agent media` with a `media` setup key).
+
 Enterprise SSO of a directory organization (ADR-0109): save the connection (SAML metadata or OIDC
 issuer), claim and verify the customer's domain, test, then switch it on; or hand the customer's IT
 a setup link instead:

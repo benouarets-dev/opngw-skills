@@ -377,6 +377,22 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 
 | Endpoint | Purpose | Body |
 |---|---|---|
+| `GET /tenants/{tenant}/realtime/apps` | The tenant's realtime apps. |  |
+| `POST /tenants/{tenant}/realtime/apps` | Creates a realtime app; its secret is not shown again. | `RealtimeAppInput` |
+| `DELETE /tenants/{tenant}/realtime/apps/{id}` | Deletes a realtime app; its open sessions end when their clients leave. |  |
+| `PATCH /tenants/{tenant}/realtime/apps/{id}` | Renames a realtime app. | `RealtimeAppInput` |
+| `GET /tenants/{tenant}/realtime/kit/{app}/meetings` | The app's meetings. |  |
+| `POST /tenants/{tenant}/realtime/kit/{app}/meetings` | Creates a meeting. | `MeetingInput` |
+| `GET /tenants/{tenant}/realtime/kit/{app}/meetings/{meeting}` | One meeting. |  |
+| `PATCH /tenants/{tenant}/realtime/kit/{app}/meetings/{meeting}` | Changes a meeting; `INACTIVE` refuses joins. | `MeetingInput` |
+| `GET /tenants/{tenant}/realtime/kit/{app}/meetings/{meeting}/participants` | The meeting's participants. |  |
+| `POST /tenants/{tenant}/realtime/kit/{app}/meetings/{meeting}/participants` | Adds a participant and answers its token. | `ParticipantInput` |
+| `DELETE /tenants/{tenant}/realtime/kit/{app}/meetings/{meeting}/participants/{participant}` | Removes a participant: its token is refused from then on. |  |
+| `POST /tenants/{tenant}/realtime/kit/{app}/meetings/{meeting}/participants/{participant}/token` | A new token for a participant; older ones stop working. |  |
+| `GET /tenants/{tenant}/realtime/kit/{app}/presets` | The app's presets. |  |
+| `POST /tenants/{tenant}/realtime/kit/{app}/presets` | Creates or replaces a preset by name. | `PresetView` |
+| `DELETE /tenants/{tenant}/realtime/kit/{app}/presets/{preset}` | Deletes a preset. |  |
+| `GET /tenants/{tenant}/realtime/sessions` | Open SFU sessions of the tenant's apps, newest first (from the media nodes' reports). |  |
 | `GET /tenants/{tenant}/realtime/turn/keys` | The tenant's TURN keys. |  |
 | `POST /tenants/{tenant}/realtime/turn/keys` | Creates a TURN key; its API token is not shown again. | `TurnKeyInput` |
 | `DELETE /tenants/{tenant}/realtime/turn/keys/{id}` | Deletes a TURN key: every credential issued under it ends with the next snapshot. |  |
@@ -863,6 +879,13 @@ Fields marked * are required.
 
 - `manifest`*: `opngw.yaml` text.
 
+## MeetingInput
+
+- `preferred_region`: Accepted for `RealtimeKit` compatibility; meetings run on the app's media node.
+- `record_on_start`
+- `status`: `ACTIVE` or `INACTIVE`.
+- `title`
+
 ## MessageInput
 
 - `body`*
@@ -893,6 +916,13 @@ Fields marked * are required.
 
 - `disabled`: Whether tokens for it are refused.
 - `name`*: Name, unique in the directory.
+
+## ParticipantInput
+
+- `custom_participant_id`*
+- `name`*
+- `picture`
+- `preset_name`*
 
 ## PoolInput
 
@@ -945,6 +975,12 @@ Fields marked * are required.
 - `at`: When to start (RFC 3339, within 30 days); default now.
 - `confirm`*: The resource or database name, typed by the person: the database restarts.
 
+## PresetView
+
+- `id`
+- `name`*
+- `permissions`
+
 ## PreviewOpenInput
 
 - `base`: The branch it would go into (default: the default branch); its environment is where the preview's database branches come from.
@@ -979,6 +1015,10 @@ Fields marked * are required.
 - `passwords`: Whether passwords are offered next to passkeys.
 - `require_mfa`: Whether applications require MFA. An update that omits it keeps the current policy.
 - `sign_up`: Whether people can create accounts themselves.
+
+## RealtimeAppInput
+
+- `name`*
 
 ## RecoveryInput
 
