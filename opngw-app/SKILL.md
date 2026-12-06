@@ -474,7 +474,11 @@ printf %s "$VALUE" | opngw env add smtp-password -e production   # or a hidden p
 opngw deploy --prod --wait                   # stores a changed opngw.yaml, follows, prints URLs
 opngw logs --follow --since 1h               # container output; --build for the build output
 opngw env pull                               # variables to .env.local; secret values are write-only
+opngw dev                                    # run locally without Docker on :8787, local bindings
+opngw dev --remote                           # the same with a real environment's bindings
 ```
+
+`opngw dev` and `--remote`: [references/dev.md](references/dev.md).
 
 Never pass a secret value as an argument. `deploy --wait` exits 1 when the deployment fails or is
 superseded; `--app <name|id>` replaces the link in pipelines (with `OPNGW_TOKEN`), `--json` gives
