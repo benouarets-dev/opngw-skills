@@ -39,7 +39,9 @@ statements as one `DO` block) and is audited (`database.schema`, `postgres.schem
 
 - Names are quoted; `where`/`using`/`with_check` are SQL in parentheses. `insert` policies take
   only `with_check`, `select`/`delete` only `using`; changing a policy's command needs a new
-  policy. Roles: names from `roles`, `public` (default), `current_user`, `session_user`.
+  policy. In the `PATCH`, `using`/`with_check` absent = unchanged, `null` = removed, a string =
+  set; a removal answers `DROP POLICY` + `CREATE POLICY` (one transaction; `ALTER POLICY` cannot
+  remove an expression), and a policy left without the expression its command needs is refused. Roles: names from `roles`, `public` (default), `current_user`, `session_user`.
 - SQLite has no foreign key changes (rebuild the table in a migration) and no row level security.
 - `400 invalid` (no statement can be made), `400 sql_error` with `sqlstate`, `403` without
   `config:deploy`.
@@ -68,7 +70,8 @@ ls <db>`, `opngw db branch rm <db> <name>` (`GET|POST …/branches` `{name, mode
   <name> }`), filled by export + import; the base's roles exist there for its policies.
 - Names: 1–30 lowercase letters, digits, `-`. At most 10 previews and manual branches with
   branches per application (`422 branch_quota`); standalone databases and branches cannot be
-  branched (`422 not_supported`). Removing deletes the branch's database (`409 in_use` while a
+  branched (`422 not_supported`): a SQLite database's `application` (`GET …/databases[/{id}]`)
+  is `{id, environment, resource}` when it can be branched, `null` otherwise. Removing deletes the branch's database (`409 in_use` while a
   PostgreSQL branch is bound).
 
 ## Database regions (ADR-0125 addendum)
