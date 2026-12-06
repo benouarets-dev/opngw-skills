@@ -59,7 +59,11 @@ JWKS cache that refetches an unknown kid at most every 30 s): TypeScript `verify
 `identityOf(request, { keys: remoteIdentityKeys(url), audience })`, Go
 `opngw.IdentityOf(r, opngw.VerifyIdentityOptions{Keys: &opngw.RemoteIdentityKeys{URL: url},
 Audience: …})`, Python `opngw.verify_identity(header, keys=opngw.RemoteIdentityKeys(url),
-audience=…)`, Rust `opngw::identity::verify_identity` (feature `identity`). Without the SDK:
+audience=…)`, Rust `opngw::identity::verify_identity` (feature `identity`), C#
+`await Identity.VerifyAsync(header, new VerifyIdentityOptions { Keys = new RemoteIdentityKeys(url),
+Audience = … })` (ASP.NET Core: `request.IdentityOfAsync(options)`), Java
+`Identity.of(request::getHeader, VerifyIdentityOptions.of(new RemoteIdentityKeys(url), audience))`
+(or `Identity.verify(token, options)`). Without the SDK:
 
 Tested verifiers are in the skill `opngw-app`:
 

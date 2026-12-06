@@ -43,7 +43,8 @@ resources:
 - SDKs: TS `vectorize("embeddings")` / `env.embeddings` with Cloudflare's API (`insert`,
   `upsert`, `query(vector, { topK, namespace, returnValues, returnMetadata: "none" | "indexed" |
   "all", filter })`, `queryById`, `getByIds`, `deleteByIds`, `describe`); Go `env.Vectorize`,
-  Python `env.vectorize` (sync and `aio`), Rust `Env::vectorize`.
+  Python `env.vectorize` (sync and `aio`), Rust `Env::vectorize`, C# `env.Vectorize`
+  (`QueryAsync`, …), Java `env.vectorize`.
 - RPC: `POST /v1/vectorize/{name}/insert|upsert|query|get_by_ids|delete_by_ids`,
   `GET /v1/vectorize/{name}`. Mutations answer `{mutationId, count, ids}` and are synchronous.
 - Scores: cosine similarity (high best), L2 distance, negative dot product (low best).

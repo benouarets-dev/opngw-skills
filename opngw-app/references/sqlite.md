@@ -17,7 +17,8 @@ read replicas carry it. Strata's search columns create exactly this.
   writes always do.
 - D1's Sessions API: `env.DB.withSession("first-unconstrained" | "first-primary" | bookmark)`,
   `session.prepare(…)`, `session.batch(…)`, `session.getBookmark()`. SDKs: TypeScript
-  `withSession`, Go `WithSession`, Python `with_session`, Rust `with_session`.
+  `withSession`, Go `WithSession`, Python `with_session`, Rust `with_session`, C# `WithSession`,
+  Java `withSession`.
 - Carry the bookmark between requests (a header such as `x-d1-bookmark` or a cookie) for
   read-your-own-writes; bookmarks are opaque strings, larger means later.
 - Query API: header `x-opngw-session` (`first-primary`, `first-unconstrained` or a bookmark);

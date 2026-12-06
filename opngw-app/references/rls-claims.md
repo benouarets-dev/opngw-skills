@@ -28,7 +28,9 @@ await client.query("COMMIT")
 
 Go `ClaimsStatement(IdentityClaims(id))` (pgx), Python `claims_statement(identity_claims(id),
 paramstyle="format")` (psycopg; `"numeric"` = `$1` for asyncpg), Rust
-`claims_statement(&identity_claims(&id))` (sqlx). `CLAIMS_SETTING = "request.jwt.claims"`.
+`claims_statement(&identity_claims(&id))` (sqlx), C# `Postgres.ClaimsStatement(Postgres.IdentityClaims(id))`
+(Npgsql), Java `Postgres.claimsStatement(Postgres.identityClaims(id)).execute(conn)` (JDBC;
+`claimsStatementNumbered` = `$1`). `CLAIMS_SETTING = "request.jwt.claims"`.
 Claims: `sub`, `role: "authenticated"`, `auth_method`, `scopes`, `permissions`, and `iss`,
 `tenant`, `organization`, `key_id`, `client_id` when present; no personal claims. Never build
 claims from the unverified header. Without claims: `auth.uid()` null, `auth.role()` `anon`.

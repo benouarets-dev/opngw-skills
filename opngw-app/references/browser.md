@@ -35,14 +35,15 @@ devtoolsFrontendUrl, expiresAt }`. `script`, `devtools.*`, `recording`, `guardra
 
 ## Containers (SDK)
 
-`browser("browser")` (TS), `env.Browser("browser")` (Go), `env.browser("browser")` (Python,
-Rust): `acquire(keepAliveMs?)` → session id, `webSocketUrl(id)` (Go `WebSocketURL`, Python and
-Rust `websocket_url`; for `puppeteer.connect({
+`browser("browser")` (TS), `env.Browser("browser")` (Go, C#), `env.browser("browser")` (Python,
+Rust, Java): `acquire(keepAliveMs?)` → session id (C# `AcquireAsync(TimeSpan?)`), `webSocketUrl(id)`
+(Go and C# `WebSocketURL`/`WebSocketUrl`, Python and Rust `websocket_url`; for `puppeteer.connect({
 browserWSEndpoint })`, Playwright `connectOverCDP`, chromedp, pyppeteer), `sessions`, `history`,
 `limits`, `getSession`, `closeSession`, the quick actions and the signed Live View URL
 `liveViewUrl(id, { targetId, mode, expiresInMs })` (Go `LiveViewURL(ctx, id, LiveViewOptions)`,
 Python `live_view_url(id, target_id=, mode=, expires_in_ms=)`, Rust
-`live_view_url(&id, &LiveViewOptions)`). `opngw dev` answers `unsupported_in_dev` (501).
+`live_view_url(&id, &LiveViewOptions)`, C# `LiveViewUrlAsync(id, LiveViewOptions)`, Java
+`liveViewUrl(id, LiveViewOptions)`). `opngw dev` answers `unsupported_in_dev` (501).
 
 ## Live View
 

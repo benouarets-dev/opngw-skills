@@ -169,7 +169,8 @@ Non-2xx or a timeout (60 s) makes the sender retry, so the handler must be idemp
 Isolates export `queue(batch, env, ctx)` (Workers' `MessageBatch`: `ack()`, `retry()`,
 `ackAll()`, `retryAll()`); containers use the SDK's `handleOpngw(req, { queue })` /
 `opngw.Invocations{Queue: …}` (Go) / `opngw.Invocations(queue=…)` (Python) /
-`Invocations::new().queue(…)` (Rust). At least once; order of sending with `concurrency: 1` and no
+`Invocations::new().queue(…)` (Rust) / `new Invocations { Queue = … }` (C#) /
+`Invocations.builder().queue(…)` (Java). At least once; order of sending with `concurrency: 1` and no
 retries. Guides: [KV](https://developers.opngw.com/developers/kv),
 [Queues](https://developers.opngw.com/developers/queues).
 
@@ -349,35 +350,29 @@ With bindings or PostgreSQL every component also gets `OPNGW_BINDINGS_URL`
 (`http://opngw-bindings`, the SDK endpoint: no credentials needed), `OPNGW_BINDINGS`
 (`{"<name>": {"kind", …}}`, PostgreSQL with `host`, `port`, `database`, `user`) and
 `OPNGW_BINDING_<NAME>_PASSWORD` per PostgreSQL resource (runners from agent 0.1.5). Prefer
-the SDK over hand-written calls; the contract is ADR-0083 (bindings RPC v1). TypeScript:
-`@opngw/sdk` (`env.<name>`). Go: `github.com/benouarets-dev/opngw-sdk` (`opngw.FromEnv()`).
-Python (≥ 3.10, no dependencies): `pip install opngw-sdk`, `env = opngw.from_env()` →
-`env.sqlite/bucket/postgres/kv/queue/workflow/service(name)` with the Go SDK's semantics
-(exceptions per code: `ObjectNotFoundError`, `KeyNotFoundError`, …; SQLite ints beyond 2^53 as
-strings, `row.get_int`), `opngw.aio` for async twins, and `opngw.Invocations(scheduled=, queue=,
-workflow=)` with `.asgi(app)` / `.wsgi(app)` for cron, queue consumers and workflows (`def` or
-`async def`; `step.do/sleep/sleep_until/wait_for_event` as in Cloudflare Workflows). Rust (crate
-`opngw-sdk`, library `opngw`, tokio, MSRV 1.85): `opngw::Env::from_env()?` →
-`env.sqlite/bucket/postgres/kv/queue/workflow/service(name)?`, async calls returning
-`opngw::Error` with `kind()` (`ErrorKind::ObjectNotFound`, `KeyNotFound`, …; `.optional()` for
-`Option`), rows into serde types (`all_as`, `first_as`; big ints read exactly; `first()` is
-`Ok(None)` without rows), `Invocations::new().scheduled(…).queue(…).workflow(Workflow::new(…))`
-with `handle(…)` or `.layer()` for axum/tower (feature `tower`); steps are `step.run` (`do` is a
-keyword), `sleep`, `sleep_until`, `wait_for_event`. Durable Objects only in isolates
-(`unsupported_in_containers`; Rust's `env.durable_object(name)?` hands out the namespace and
-fails on `id_from_name`/`get_by_name`/`stub.fetch`).
+the SDK over hand-written calls; the contract is ADR-0083 (bindings RPC v1). Six SDKs with the same features and error categories (ADR-0132). TypeScript: `@opngw/sdk` (`env.<name>`). Go: `github.com/benouarets-dev/opngw-sdk` (`opngw.FromEnv()`).
+Python (≥ 3.10, no dependencies): `pip install opngw-sdk`, `env = opngw.from_env()` → `env.sqlite/bucket/postgres/kv/queue/workflow/service(name)` with the Go SDK's semantics (exceptions per code: `ObjectNotFoundError`, `KeyNotFoundError`, …; SQLite ints beyond 2^53 as strings, `row.get_int`), `opngw.aio` for async twins, and `opngw.Invocations(scheduled=, queue=, workflow=)` with `.asgi(app)` / `.wsgi(app)` for cron, queue consumers and workflows (`def` or `async def`; `step.do/sleep/sleep_until/wait_for_event` as in Cloudflare Workflows).
+Rust (crate `opngw-sdk`, library `opngw`, tokio, MSRV 1.85): `opngw::Env::from_env()?` → `env.sqlite/bucket/postgres/kv/queue/workflow/service(name)?`, async calls returning `opngw::Error` with `kind()` (`ErrorKind::ObjectNotFound`, `KeyNotFound`, …; `.optional()` for `Option`), rows into serde types (`all_as`, `first_as`; big ints read exactly; `first()` is `Ok(None)` without rows), `Invocations::new().scheduled(…).queue(…).workflow(Workflow::new(…))` with `handle(…)` or `.layer()` for axum/tower (feature `tower`); steps are `step.run` (`do` is a keyword), `sleep`, `sleep_until`, `wait_for_event`.
+.NET (`Opngw.Sdk`, net8.0+, Task-based: every network call `…Async` with a `CancellationToken`): `Env.FromEnvironment()` → `env.Sqlite/Bucket/Postgres/Kv/Queue/Workflow/Service/DurableObject(name)`, `OpngwException` subclasses per code (`OpngwKeyNotFoundException`, …), `new Invocations { Scheduled, Queue, Email, Workflow, Objects }` via `app.UseOpngwInvocations(…)` (`Opngw.Sdk.AspNetCore`) or `HandleAsync`; `WorkflowEntrypoint` with `DoAsync/SleepAsync/WaitForEventAsync`; class hosts `Opngw.Sdk.Objects` (`new ObjectHost(env).Register<Counter>()`); dev runtime `Opngw.Sdk.Dev` (`DevRuntime.StartAsync`, with workflows, email as `.eml`, vector indexes and images; browser, stream and media answer 501 `unsupported_in_dev`).
+Java (`com.opngw:sdk`, Java 21, blocking calls for virtual threads, no dependencies): `Env.fromEnv()` → `env.sqlite/bucket/postgres/kv/queue/workflow/service/durableObject(name)`, unchecked `OpngwException` subclasses, `Invocations.builder()…build()` served by `InvocationsHttpHandler` (JDK `HttpServer`) or `InvocationsFilter` (`com.opngw:sdk-servlet`, Jakarta Servlet 6); steps are `step.run`; class hosts `com.opngw:sdk-objects` (`ObjectHost.builder(env).register(Counter.class, Counter::new)`); dev runtime `com.opngw:sdk-dev` (`DevRuntime.builder()…start()`, with workflows, email as `.eml`, vectors, images). .NET and Java are not on NuGet/Maven Central yet: project reference or `dotnet pack` from opngw-sdk, `mvn install` into `~/.m2`.
+Durable Objects: classes in isolates or in a container component's class host with every SDK
+(`@opngw/sdk/objects`, Go `…/objects`, `opngw.objects`, Rust feature `objects`, `Opngw.Sdk.Objects`,
+`com.opngw:sdk-objects`); stubs from `env.DurableObject/durable_object/durableObject(name)` in every
+language.
 In every SDK: bucket versions (ADR-0107: `versionId`/`VersionID`/`version_id` on get and head,
 `deleteVersion`, `listVersions` by key with a cursor, the version id on put/head); the identity
 verifier (`verifyIdentity`/`identityOf` + `remoteIdentityKeys` in TS, `opngw.VerifyIdentity` +
 `RemoteIdentityKeys` in Go, `opngw.verify_identity` + `RemoteIdentityKeys` in Python,
-`opngw::identity::verify_identity` (feature `identity`) in Rust; tested against the gateway's
-format); `meta.last_row_id` exact (TS `number | string`, as Strata's `RowId`, no cast). Local
-development and tests: the dev runtime (`@opngw/sdk/dev` `startDevRuntime`, Go module
-`…/opngw-sdk/dev` `dev.Start`, `opngw.dev.Runtime`, Rust feature `dev` `opngw::dev::Runtime`):
-SQLite files/memory, buckets with versions, KV with TTL, queues with consumers/retries/DLQ,
-workflows, cron, service and PostgreSQL bindings behind a bindings RPC server; `env()` for this
-process, `environ()` for a container; `drain()` on a virtual clock in tests. `file`/`memory`
-binding entries work in every SDK (Go: import the dev module).
+`opngw::identity::verify_identity` (feature `identity`) in Rust, `Identity.VerifyAsync` +
+`RemoteIdentityKeys` in C#, `Identity.verify`/`Identity.of` + `RemoteIdentityKeys` in Java; tested
+against the gateway's format); `meta.last_row_id` exact (TS `number | string`, as Strata's `RowId`,
+no cast).
+Local development and tests: the dev runtime (`@opngw/sdk/dev` `startDevRuntime`, Go module
+`…/opngw-sdk/dev` `dev.Start`, `opngw.dev.Runtime`, Rust feature `dev` `opngw::dev::Runtime`,
+`Opngw.Sdk.Dev`, `com.opngw:sdk-dev`): SQLite files/memory, buckets with versions, KV with TTL,
+queues with consumers/retries/DLQ, workflows, cron, service and PostgreSQL bindings behind a
+bindings RPC server; `env()` for this process, `environ()` for a container; `drain()` on a virtual
+clock in tests. `file`/`memory` binding entries work in every SDK (Go: import the dev module).
 Bindings are per environment, not per component: the application view (`GET …/applications/{id}`)
 says so in each resource's `reach` (`environment`: every component, Durable Objects every
 component but workflows; `variables`: only the components in `used_by`) with `reachable_by`, and

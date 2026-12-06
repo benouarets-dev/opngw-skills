@@ -62,7 +62,8 @@ changes:
   newest event; removed webhook loses cursor and history. The source is trimmed up to the oldest
   webhook cursor.
 - SDK: `parseDatabaseChange(body)` (TS), `ParseDatabaseChange` (Go), `parse_database_change`
-  (Python), `DatabaseChange::parse` (Rust).
+  (Python), `DatabaseChange::parse` (Rust), `DatabaseChange.Parse` (C#), `DatabaseChange.parse`
+  (Java).
 - API: `GET …/changes` lists webhooks (`cursor`, `delivered`, `dropped`, `attempts`,
   `next_attempt_at`, `last_error`); `GET …/changes/{db}/webhooks/{w}/deliveries` (100 newest,
   paged by `cursor`); `POST …/changes/{db}/webhooks/{w}/retry` (`config:deploy`, audited).
