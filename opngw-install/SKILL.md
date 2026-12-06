@@ -88,6 +88,11 @@ for tools outside the installation; `--update` drops them unless given again.
 `--public-bucket-domain <fqdn>` adds managed public URLs of buckets (`https://<bucket id>.<fqdn>`,
 wildcard DNS `*.<fqdn>`; `[hosting.public_buckets] domain`, ADR-0127); custom domains of buckets
 work without it (`[hosting.public_buckets] upstream = ["storage:9000"]`). The
+`--stream-host <fqdn>` writes `[hosting.stream]` for Stream (ADR-0131; kept in `.env` as
+`STREAM_HOST`): `host`, `listen = "0.0.0.0:8448"` with `upstream = ["control:8448"]` (the
+management API is loopback-only, so the Stream host has its own listener), `transcoder_image =
+<registry>/opngw-transcoder:<tag>` and, with a private ACME root, `job_ca` (passed to the
+transcoders as `OPNGW_JOB_CA`); the host needs DNS to the gateway. The
 control plane serves the organizations' image registry on `registry.<domain>` (`--registry-domain`;
 `[registry]`, forwards to the internal registry; docs/guides/registry.md).
 
