@@ -340,7 +340,7 @@ upstream = ["storage:9000"]      # default: bindings.storage
 domain = "pub.example.com"       # managed URLs <bucket id>.pub.example.com; none without it
 rate_limit_per_minute = 1200     # per client address on managed URLs
 [hosting.internal_dns]            # runners' internal DNS (ADR-0118), on by default
-upstreams = ["9.9.9.9"]          # ip or ip:port, at most 4; default: the host's resolvers
+upstreams = ["10.0.0.10"]        # ip or ip:port, at most 4; default Cloudflare; ["system"]: host's
 service_addresses = ["10.0.0.2"] # smtp.opngw (where containers reach the control plane)
 ttl_seconds = 60                 # services and node names; components always 5 s
 
@@ -394,6 +394,14 @@ trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified wit
   adds `control-2 … control-N` in `.opngw/compose.control.yml` (alias `control`, no host ports,
   healthcheck `opngw-control ready`); one instance holds the jobs lease (ADR-0151). Existing
   SQLite data: stop, `opngw-control --migrate-to postgres://…`, then rerun install.sh.
+- Internal DNS (ADR-0118 addendum 2026-12-06) is every runner workload's resolver: app/database/
+  storage containers, class hosts and container instances at their network's `.254` (tenant view);
+  isolate hosts and container jobs at the bridge address :53 (`dns` publishes its shared listener
+  there, `OPNGW_DNS_SHARED_ADDRESS` on the runner); build steps via `[dns]` in `buildkitd.toml`
+  (build network `.254`); browsers via the egress proxy. Upstreams default to Cloudflare
+  (1.1.1.1, 1.0.0.1, 2606:4700:4700::1111/::1001), UDP then TCP. `install.sh --dns-upstreams
+  10.0.0.10` (or `system`) and `--no-internal-dns` are kept in `.env` (`DNS_UPSTREAMS`,
+  `INTERNAL_DNS`). Verify from a workload's netns: `nsenter -t <pid> -n dig @127.0.0.11 <name>`.
 - `install.sh --trusted-domains lab.example.com,…` writes `[domains]` and keeps it in `.env`
   (`TRUSTED_DOMAINS`). Never list a suffix tenants can register names under.
 
