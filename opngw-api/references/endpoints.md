@@ -220,11 +220,13 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `DELETE /tenants/{tenant}/databases/{id}` | Removes a database; database nodes delete its file. |  |
 | `GET /tenants/{tenant}/databases/{id}` | One database. |  |
 | `PATCH /tenants/{tenant}/databases/{id}` | Changes a database: its read replication (ADR-0125). | `DatabaseUpdate` |
+| `GET /tenants/{tenant}/databases/{id}/advisors` | The advisors of a SQLite database: foreign keys without an index and duplicate indexes (SQLite keeps no index statistics and has no row level security). |  |
 | `POST /tenants/{tenant}/databases/{id}/editor/query` | Runs one statement on a SQLite database: read-only unless `write` (refused with `403 read_only` when it would write). | `QueryInput` |
 | `GET /tenants/{tenant}/databases/{id}/editor/schemas` | The schemas of a SQLite database: `main`. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables` | Tables and views of a SQLite database. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}` | A SQLite table with its columns. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}/rows` | A page of a SQLite table's rows, ordered by its primary key (or row id), with the columns' declared types. |  |
+| `GET /tenants/{tenant}/databases/{id}/replicas` | Where a database lives: its primary and replicas with their regions and lag (ADR-0125 addendum), read from each node. |  |
 | `POST /tenants/{tenant}/databases/{id}/restore` | Restores a database to a point in time from its backups; the database node applies it within seconds. Every change after that time is lost (it stays in older backups for a while). | `RestoreInput` |
 | `GET /tenants/{tenant}/databases/{id}/tokens` | The tokens of a database (without secrets). |  |
 | `POST /tenants/{tenant}/databases/{id}/tokens` | Creates a token; the response holds the secret, which is not shown again. | `TokenInput` |
@@ -233,6 +235,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/postgres` | Creates a standalone PostgreSQL database: it is placed on the runner with the fewest workloads right away. Applications reach it through a binding (ADR-0083); it has no public address. Backups, point-in-time restore, export and import work as for application databases. | `PostgresCreateInput` |
 | `DELETE /tenants/{tenant}/postgres/{instance}` | Removes a standalone database: its runner stops it. The body confirms with its name. Backups stay for their seven days; the data volume stays on the runner. A database that an environment binds cannot be removed (`409 in_use`). | `PostgresDeleteInput` |
 | `GET /tenants/{tenant}/postgres/{instance}` | One instance. |  |
+| `GET /tenants/{tenant}/postgres/{instance}/advisors` | The advisors of a PostgreSQL instance: row level security of the tables the application role reaches, policies without row level security, foreign keys without an index, unused and duplicate indexes, tables without a primary key. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/connection` | The database, roles and passwords of a standalone database. Audited; needs `config:deploy`. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/editor/query` | Runs one statement on a PostgreSQL instance: in `BEGIN READ ONLY` and rolled back unless `write` (refused with `403 read_only` when it would write, as on SQLite); as the application role unless `role: owner` (never the superuser). | `QueryInput` |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/schemas` | The schemas of a PostgreSQL instance (system schemas left out). |  |
@@ -244,6 +247,8 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/postgres/{instance}/imports` | Replaces the database with a dump: the body is the file, raw (`application/octet-stream`, at most 10 GiB), either `pg_dump -Fc` (custom format) or plain SQL. It is stored first; the import then runs on the instance's runner as the owner role into a new database that replaces the old one only if it succeeded. The state before stays reachable through a point-in-time restore. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/jobs` | Exports and imports of an instance, newest first. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/jobs/{job}` | One export or import (poll it until it is `succeeded` or `failed`). |  |
+| `GET /tenants/{tenant}/postgres/{instance}/query-logs` | The query log of a PostgreSQL instance: statements whose mean time within a five-minute window reached 100 ms, sampled from `pg_stat_statements` and kept seven days. |  |
+| `GET /tenants/{tenant}/postgres/{instance}/query-stats` | The statements a PostgreSQL instance spent its time on, from `pg_stat_statements`: calls, total, mean and longest time and rows of the owner's and the application role's statements. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/restore` | Restores a standalone database to a point in time (ADR-0070): the runner stops it, rebuilds its data from the backups and starts it again. Every change after that time is lost. | `PostgresStandaloneRestoreInput` |
 | `GET /tenants/{tenant}/postgres/{instance}/upgrades` | The images of an instance and its upgrades. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/upgrades` | Plans an upgrade to the configured image of the instance's major version: an export first, then the new image on the same volume; if it does not come up, the old image runs again. | `PostgresUpgradeInput` |
@@ -384,7 +389,11 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/storage/buckets/{name}/object/content` | An object's content, streamed as an attachment. |  |
 | `POST /tenants/{tenant}/storage/buckets/{name}/object/link` | A presigned link to an object at the public S3 endpoint (`[hosting] storage_endpoint`). | `ObjectLinkInput` |
 | `GET /tenants/{tenant}/storage/buckets/{name}/objects` | Objects and folders directly below a prefix. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/policy` | The bucket's policy: public prefixes, signed URLs and CORS. |  |
+| `PUT /tenants/{tenant}/storage/buckets/{name}/policy` | Replaces the bucket's policy. | `BucketPolicy` |
 | `GET /tenants/{tenant}/storage/buckets/{name}/replication` | Where a bucket is kept and how its replicas are doing (ADR-0139). |  |
+| `POST /tenants/{tenant}/storage/buckets/{name}/signed-urls` | Issues a signed URL for one object. | `SignedUrlInput` |
+| `POST /tenants/{tenant}/storage/buckets/{name}/signed-urls/revoke` | Revokes every signed URL of the bucket by replacing its signing key. |  |
 | `POST /tenants/{tenant}/storage/buckets/{name}/uploads` | Starts a multipart upload (parts of at least 5 MiB except the last, at most 32 MiB each). | `ObjectUploadInput` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}` | Abandons a multipart upload and its parts. |  |
 | `POST /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}/complete` | Completes a multipart upload. | `ObjectUploadComplete` |
@@ -552,6 +561,12 @@ Fields marked * are required.
 ## BucketLifecycle
 
 - `rules`*: Empty: no rules.
+
+## BucketPolicy
+
+- `cors`
+- `public_prefixes`: Keys the bucket's managed URL and custom domains serve (`GET`, `HEAD`); other keys answer 404 there. Empty: every key (while the bucket is public at all).
+- `signed_urls`
 
 ## BucketVersioning
 
@@ -1063,6 +1078,12 @@ Fields marked * are required.
 
 - `client`: An existing web client of that directory; its secret is replaced at the next deployment. Without it the next deployment creates a client.
 - `directory`*
+
+## SignedUrlInput
+
+- `expires_seconds`: Lifetime in seconds (default 3600, at most the policy's `max_expires_seconds`).
+- `key`*: The object key (1–1024 bytes).
+- `method`: `GET`, `HEAD`, `PUT` or `DELETE`.
 
 ## SimulateInput
 

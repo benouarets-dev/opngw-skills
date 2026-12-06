@@ -316,6 +316,7 @@ name in the environment's network (no component may have that name; `opngw…` n
 | `db: { kind: postgres, database: orders }` | Binds the tenant's standalone database `orders` (console → Databases): the same values as an own instance except `db-superuser-password`, with `${db-host}` = `db` (the binding); no `version`, `grants` or `owner`. The database can't be deleted while bound |
 | `db: { kind: postgres, extensions: [vector, postgis, pg_trgm] }` | Extensions from opngw's allow-list, created by the superuser at every start (ADR-0126); `vector`/`postgis` need opngw's PostgreSQL image. List and Strata's `vectorIndex`: [references/vectorize.md](references/vectorize.md) |
 | `db: { kind: sqlite, changes: { tables: [orders], retention: 1d } }` | Change stream of a SQLite or opngw-run PostgreSQL resource (ADR-0128): insert/update/delete events with `type`, `table`, `record`, `old_record` (primary key), `primary_key`, `cursor`; `GET …/environments/{env}/changes[/{db}/events?after=]`; `changes.webhooks: [{ name, tables, events, queue | workflow }]` deliver them at least once into a queue or workflow. Details: [references/database-changes.md](references/database-changes.md) |
+| Advisors and query logs (ADR-0126 addendum) | `opngw db advisors <sqlite-db>` / `--postgres <instance>` (`GET …/databases/{id}/advisors`, `GET …/postgres/{instance}/advisors?category=&level=`): `rls_disabled_in_public` (error: the app role reaches a table without RLS), `policy_exists_rls_disabled`, `rls_enabled_no_policy`, `unindexed_foreign_keys`, `unused_index`, `duplicate_index`, `no_primary_key` (SQLite: FK and duplicate indexes only). PostgreSQL statements: `opngw db query-stats <instance> --order mean` (`pg_stat_statements`, live; `409 query_stats_unavailable` until the instance was redeployed) and `opngw db query-logs <instance>` (5-minute windows with mean ≥ 100 ms, kept 7 days) |
 | RLS with the caller's identity (PostgreSQL) | `auth.uid()`, `auth.jwt()`, `auth.role()`, `auth.has_scope()` in every opngw-run instance (ADR-0129); set claims per transaction with the SDK's `claimsStatement(identityClaims(identity))`; policies `USING (owner_id = (SELECT auth.uid()))`. Details: [references/rls-claims.md](references/rls-claims.md) |
 | `embeddings: { kind: vectorize, dimensions: 768, store: db }` | Vector index like Cloudflare Vectorize in the PostgreSQL resource `store` (ADR-0126): `env.embeddings.query(vector, { topK, filter })`, `upsert`, `getByIds`, `deleteByIds`, `describe`; details: [references/vectorize.md](references/vectorize.md) |
 | `config: { kind: kv }` | KV namespace like Workers KV (own database, 1 GiB): `env.config.get/getWithMetadata/put/delete/list` (SDK, RPC `/v1/kv/config/…`); strongly consistent, `cacheTtl` (≥ 30 s) caches on the runner; keys ≤ 512 B, values ≤ 2 MiB, metadata ≤ 1 KiB JSON, expiration ≥ 60 s; no variables or secrets. Browse: `…/environments/{env}/kv/config/keys|values/{key}` |
@@ -342,7 +343,17 @@ ignored): `PUT …/storage/buckets/{name}/domains/managed {"enabled": true}` ser
 installation has no managed domain); `POST …/domains/custom {"domain", "min_tls": "1.2"|"1.3",
 "cache": {"enabled", "default_ttl_seconds", "max_ttl_seconds"}}` adds a host, active at once under
 a verified organization domain, else after the TXT record `_opngw-verification.<host>` and
-`POST …/domains/custom/{domain}/verify`; `PUT`/`DELETE …/domains/custom/{domain}`. PostgreSQL
+`POST …/domains/custom/{domain}/verify`; `PUT`/`DELETE …/domains/custom/{domain}`.
+Bucket policy (ADR-0127 addendum; `{}` = defaults): `opngw storage policy media [--set file.json]`
+or `GET`/`PUT …/storage/buckets/{name}/policy` with `public_prefixes` (public hosts serve only
+those keys, others `404`), `signed_urls {enabled, methods (GET|HEAD|PUT|DELETE), prefixes,
+max_expires_seconds ≤ 604800}` and one R2-style `cors {allowed_origins, allowed_methods,
+allowed_headers, expose_headers, max_age_seconds}` (public hosts: GET/HEAD part; S3 endpoint:
+all, for uploads from a page). Signed URLs (presigned S3 at the public S3 endpoint, no
+credentials): `opngw storage sign s3://media/up/a.png -X PUT --expires 300` or `POST
+…/signed-urls {"method", "key", "expires_seconds"}` (`403 policy`, `409 no_public_endpoint`);
+`opngw storage revoke-signed media` (`POST …/signed-urls/revoke`) voids every URL issued before.
+Per-user paths: the app checks its session and signs under `users/<id>/`. PostgreSQL
 keeps its image until a minor upgrade is planned: `…/postgres/{instance}/upgrades` (export first,
 rollback when the new image does not come up).
 
