@@ -177,7 +177,10 @@ means the operator has not set `[realtime.turn] hosts`.
 
 Calls and meetings (ADR-0155/0156): a realtime app's secret authenticates Cloudflare Realtime
 SFU's API under `$OPNGW_URL/realtime/v1/apps/$APP/sessions/…` (`new`, `{id}/tracks/new`,
-`{id}/renegotiate`, `{id}/tracks/close`, `{id}/tracks/update`, `GET {id}`); meetings, presets and
+`{id}/renegotiate`, `{id}/tracks/close`, `{id}/tracks/update`, `GET {id}`, and
+`{id}/datachannels/new` with `{dataChannels: [{location: "local"|"remote", sessionId?,
+dataChannelName}]}` → `id` for `createDataChannel(name, {negotiated: true, id})`; the offer needs a
+data channel of its own); meetings, presets and
 participants live under `…/api/tenants/$TENANT/realtime/kit/$APP/` (`meetings`,
 `meetings/{id}/participants` → `{token}`, `presets`); participants join with
 `wss://<api>/realtime/v1/kit/join?token=…` (the client kits do this). Open sessions:
