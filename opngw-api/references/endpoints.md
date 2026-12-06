@@ -26,7 +26,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/dns-providers` | DNS providers of a tenant (DNS-01). |  |
 | `POST /tenants/{tenant}/dns-providers` | Adds a DNS provider; its credentials are sealed and never returned. | `DnsProviderRequest` |
 | `DELETE /tenants/{tenant}/dns-providers/{id}` | Deletes a DNS provider; rejected while a certificate uses it. |  |
-| `POST /tenants/{tenant}/dns-providers/{id}/records` | Creates only a new A/AAAA/CNAME at the exact host of a tenant route. A pending intent is persisted before the provider call, and a marker in the provider record makes retries safe. | `DnsRecordPreviewRequest` |
+| `POST /tenants/{tenant}/dns-providers/{id}/records` | Creates a record of any managed type (ADR-0115) at a name the tenant owns. A pending intent is persisted before the provider call, and a marker in the provider record makes retries safe. Record-set types (TXT, MX, SRV, CAA, NS) may join other values at the name; a value that exists unowned, a CNAME at the name or a second TXT policy record (`v=spf1`, …) is `409`. | `DnsRecordPreviewRequest` |
 | `POST /tenants/{tenant}/dns-providers/{id}/records/preview` |  | `DnsRecordPreviewRequest` |
 | `GET /tenants/{tenant}/managed-dns-records` | Lists only records created or reserved by opngw, not arbitrary provider-zone contents. |  |
 | `GET /tenants/{tenant}/managed-dns-records/drift` | Read-only drift check comparing all opngw-owned DNS records against live Cloudflare records and the latest deployed revision. Never mutates DNS or exposes external values. |  |
@@ -689,9 +689,9 @@ Fields marked * are required.
 
 ## DnsRecordPreviewRequest
 
-- `content`*: IPv4, IPv6, or a fully qualified CNAME target.
-- `kind`*: `A`, `AAAA`, or `CNAME`. Mail records are deliberately excluded.
-- `name`*: Must be the exact host of a tenant route.
+- `content`*: The value in zone-file form: an address, a host, the TXT text, `10 mail.example.com` (MX), `10 5 5060 sip.example.com` (SRV), `0 issue "letsencrypt.org"` (CAA).
+- `kind`*: `A`, `AAAA`, `CNAME`, `TXT`, `MX`, `SRV`, `CAA` or `NS` (deployment DNS declarations: `A`, `AAAA`, `CNAME`).
+- `name`*: A name the tenant owns (ADR-0115): a route or application host, a name under a verified domain of the tenant or its organization, or the tenant's own pending `_opngw-verification.<host>` record. Deployment DNS declarations take route hosts only.
 
 ## DomainInput
 

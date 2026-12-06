@@ -133,6 +133,31 @@ sending and routing and turns routing on. The answer has `status` (`pending`, `a
 step means Microsoft 365/Exchange receives the apex: use `routing_subdomain`, do not take it over.
 CLI: `opngw email domains enable example.com --purpose both --dns auto`.
 
+DNS records through the tenant's DNS provider (ADR-0115; Cloudflare or Technitium): A, AAAA,
+CNAME, TXT, MX (`10 mail.example.com`), SRV (`10 5 5060 sip.example.com` at `_sip._tcp.<domain>`),
+CAA (`0 issue "letsencrypt.org"`) and NS, only at names the tenant owns (route or application
+hosts, names under its verified domains or its organization's; `403 dns_name_not_owned` otherwise,
+`422 dns_zone_not_found` outside the provider's zones). Preview first, then create; opngw changes
+and deletes only records it created:
+
+```sh
+DNS_URL="$OPNGW_URL/api/tenants/$TENANT/dns-providers/$PROVIDER/records"
+jq -n '{name: "example.com", kind: "MX", content: "10 mail.example.com"}' |
+  curl -sf -X POST "$DNS_URL/preview?api-version=1" -H "Authorization: Bearer $OPNGW_TOKEN" \
+    -H "Content-Type: application/json" -d @- | jq .action   # create | exists | conflict
+jq -n '{name: "example.com", kind: "MX", content: "10 mail.example.com"}' |
+  curl -sf -X POST "$DNS_URL?api-version=1" -H "Authorization: Bearer $OPNGW_TOKEN" \
+    -H "Content-Type: application/json" -d @- | jq '{id, purpose}'
+curl -sf -H "Authorization: Bearer $OPNGW_TOKEN" "$OPNGW_URL/api/tenants/$TENANT/managed-dns-records?api-version=1"
+```
+
+Change a value with `PUT …/managed-dns-records/{id}` (same name and kind), remove it with
+`DELETE`. Domain verification records (`_opngw-verification.<host>` of user directory,
+organization and bucket custom domains) need no manual step when a provider of the tenant serves
+the zone: opngw publishes them itself (`purpose: verification:…`) and verifies the domain once the
+record resolves; `…/verify` stays available. Installations may trust lab suffixes (`[domains]
+trusted_suffixes`), where domains count as verified at once.
+
 Enterprise SSO of a directory organization (ADR-0109): save the connection (SAML metadata or OIDC
 issuer), claim and verify the customer's domain, test, then switch it on; or hand the customer's IT
 a setup link instead:

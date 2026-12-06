@@ -375,7 +375,13 @@ dir = "/var/lib/opngw/updates"   # volume shared with the updater (install.sh wr
 channel = "final"                # final | beta | dev, until chosen in the platform console
 auto = false                     # automatic updates (health gate + rollback), until switched there
 auto_interval_secs = 900         # how often automatic updates look for a release
+
+[domains]                        # lab/private installations only (ADR-0115 §5; empty by default)
+trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified without a TXT record
 ```
+
+- `install.sh --trusted-domains lab.example.com,…` writes `[domains]` and keeps it in `.env`
+  (`TRUSTED_DOMAINS`). Never list a suffix tenants can register names under.
 
 - `public_origin` must be the address people type: passkeys and the CSRF check depend on it.
 - The mobile app signs in through the tenant console (`/app/authorize`, PKCE) and reaches the
