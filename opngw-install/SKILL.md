@@ -403,7 +403,8 @@ trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified wit
   storage containers, class hosts and container instances at their network's `.254` (tenant view);
   isolate hosts and container jobs at the bridge address :53 (`dns` publishes its shared listener
   there, `OPNGW_DNS_SHARED_ADDRESS` on the runner); build steps via `[dns]` in `buildkitd.toml`
-  (build network `.254`); browsers via the egress proxy. Upstreams default to Cloudflare
+  (build network `.254`; a changed `buildkitd.toml` restarts BuildKit once idle via
+  `deploy/updater/buildkit-reload.sh`); browsers via the egress proxy (shared address :53). Upstreams default to Cloudflare
   (1.1.1.1, 1.0.0.1, 2606:4700:4700::1111/::1001), UDP then TCP. `install.sh --dns-upstreams
   10.0.0.10` (or `system`) and `--no-internal-dns` are kept in `.env` (`DNS_UPSTREAMS`,
   `INTERNAL_DNS`). Verify from a workload's netns: `nsenter -t <pid> -n dig @127.0.0.11 <name>`.
