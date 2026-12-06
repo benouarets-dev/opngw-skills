@@ -14,8 +14,9 @@ resources:
 `directory` names a `kind: oidc` resource of the manifest. The resource gives `${mgmt-url}` (the
 management API's origin; paths start with `/api/v1`), `${mgmt-tenant-id}` and the secret `mgmt-token`
 (`opngw_mgmt_…`); the realm is `${auth-directory-id}`. The token belongs to the environment, not a
-person, and reaches only `users`, `organizations`, `invitations`, `groups` and `roles` of that
-directory; it never creates tokens or widens itself.
+person, and reaches only `users` (with their attribute values), `organizations`, `invitations`,
+`groups` and `roles` of that directory, plus `GET …/attributes` (the list of its profile fields);
+defining a profile field stays with a person. It never creates tokens or widens itself.
 
 ## Approval
 

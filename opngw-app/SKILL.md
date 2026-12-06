@@ -343,8 +343,7 @@ ignored): `PUT …/storage/buckets/{name}/domains/managed {"enabled": true}` ser
 installation has no managed domain); `POST …/domains/custom {"domain", "min_tls": "1.2"|"1.3",
 "cache": {"enabled", "default_ttl_seconds", "max_ttl_seconds"}}` adds a host, active at once under
 a verified organization domain, else after the TXT record `_opngw-verification.<host>` and
-`POST …/domains/custom/{domain}/verify`; `PUT`/`DELETE …/domains/custom/{domain}`.
-Bucket policy (ADR-0127 addendum; `{}` = defaults): `opngw storage policy media [--set file.json]`
+`POST …/domains/custom/{domain}/verify`; `PUT`/`DELETE …/domains/custom/{domain}`. Bucket policy (ADR-0127 addendum; `{}` = defaults): `opngw storage policy media [--set file.json]`
 or `GET`/`PUT …/storage/buckets/{name}/policy` with `public_prefixes` (public hosts serve only
 those keys, others `404`), `signed_urls {enabled, methods (GET|HEAD|PUT|DELETE), prefixes,
 max_expires_seconds ≤ 604800}` and one R2-style `cors {allowed_origins, allowed_methods,
