@@ -285,7 +285,7 @@ signing_key = "/var/lib/opngw/sync-signing.pk8"
 address = "127.0.0.1:8080"
 
 [database]
-url = "sqlite:///var/lib/opngw/control.db"
+url = "sqlite:///var/lib/opngw/control.db"   # or postgres://…; PostgreSQL 14+ (ADR-0150)
 
 [pki]
 master_key = "/var/lib/opngw/pki-master.key"
@@ -389,6 +389,10 @@ trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified wit
   notifications (docs/guides/mobile-app.md).
 - The management API is served in plain HTTP on loopback only; any other address needs `tls`.
 - Probes: `/healthz`, `/readyz` and `/metrics` on the gateway's admin address. Keep it internal.
+- Control plane database (ADR-0150): `[database] url` is SQLite (default, exactly one
+  `opngw-control`) or `postgres://…` (PostgreSQL 14+, `max_connections` optional, password also from
+  `OPNGW_DATABASE_PASSWORD`). Both engines run the same schema; backups with `--backup` are
+  SQLite-only, use `pg_dump` for PostgreSQL (opngw-docs self-hosting/control-plane-database.md).
 
 ## Verify
 
