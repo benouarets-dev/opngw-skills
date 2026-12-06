@@ -223,11 +223,18 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 |---|---|---|
 | `GET /tenants/{tenant}/databases` | The tenant's databases. |  |
 | `POST /tenants/{tenant}/databases` | Creates a database. | `DatabaseInput` |
+| `GET /tenants/{tenant}/databases/regions` | The regions of the approved database nodes: what a database's `primary_region` and replica `regions` may name (`GET /regions` lists the gateways' regions instead). |  |
 | `DELETE /tenants/{tenant}/databases/{id}` | Removes a database; database nodes delete its file. |  |
 | `GET /tenants/{tenant}/databases/{id}` | One database. |  |
 | `PATCH /tenants/{tenant}/databases/{id}` | Changes a database: its read replication (ADR-0125). | `DatabaseUpdate` |
 | `GET /tenants/{tenant}/databases/{id}/advisors` | The advisors of a SQLite database: foreign keys without an index and duplicate indexes (SQLite keeps no index statistics and has no row level security). |  |
+| `GET /tenants/{tenant}/databases/{id}/branches` | The manual branches of an application's SQLite database. |  |
+| `POST /tenants/{tenant}/databases/{id}/branches` | Creates a manual branch of an application's SQLite database: a new database linked to the environment `branch-<name>`, copied by the database node (`copy`), given the base's schema and migration history (`schema`, default) or empty. It is ready within seconds; `GET` shows its status. | `ManualBranchInput` |
+| `DELETE /tenants/{tenant}/databases/{id}/branches/{name}` | Removes a manual branch of a SQLite database with its database (the node deletes the file and its backups). |  |
+| `POST /tenants/{tenant}/databases/{id}/editor/indexes` | Creates an index on a SQLite table (`unique`, partial with `where`). | `IndexInput` |
+| `DELETE /tenants/{tenant}/databases/{id}/editor/indexes/{schema}/{name}` | Drops an index of a SQLite database (schema `main`). |  |
 | `POST /tenants/{tenant}/databases/{id}/editor/query` | Runs one statement on a SQLite database: read-only unless `write` (refused with `403 read_only` when it would write). | `QueryInput` |
+| `GET /tenants/{tenant}/databases/{id}/editor/schema` | The structure of a SQLite database (`main`): tables and views with columns, indexes (partial predicates from their statements) and foreign keys. SQLite has no row level security. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/schemas` | The schemas of a SQLite database: `main`. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables` | Tables and views of a SQLite database. |  |
 | `GET /tenants/{tenant}/databases/{id}/editor/tables/{schema}/{table}` | A SQLite table with its columns. |  |
@@ -242,11 +249,25 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `DELETE /tenants/{tenant}/postgres/{instance}` | Removes a standalone database: its runner stops it. The body confirms with its name. Backups stay for their seven days; the data volume stays on the runner. A database that an environment binds cannot be removed (`409 in_use`). | `PostgresDeleteInput` |
 | `GET /tenants/{tenant}/postgres/{instance}` | One instance. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/advisors` | The advisors of a PostgreSQL instance: row level security of the tables the application role reaches, policies without row level security, foreign keys without an index, unused and duplicate indexes, tables without a primary key. |  |
+| `GET /tenants/{tenant}/postgres/{instance}/branches` | The manual branches of an application's PostgreSQL instance. |  |
+| `POST /tenants/{tenant}/postgres/{instance}/branches` | Creates a manual branch of an application's PostgreSQL instance: a standalone database named `name` (same major version and grants) on the runner with the fewest workloads, filled from the base by an export and an import job (`schema` by default, `copy` up to 5 GiB, or `empty`); the base's roles exist there for its policies. `GET` shows its status. | `ManualBranchInput` |
+| `DELETE /tenants/{tenant}/postgres/{instance}/branches/{name}` | Removes a manual branch of a PostgreSQL instance with its standalone database (its runner stops it; backups stay for their seven days, as for every removed standalone database). A branch an environment binds cannot be removed (`409 in_use`). |  |
 | `POST /tenants/{tenant}/postgres/{instance}/connection` | The database, roles and passwords of a standalone database. Audited; needs `config:deploy`. |  |
+| `POST /tenants/{tenant}/postgres/{instance}/editor/foreign-keys` | Adds a foreign key (a relation) with its referential actions. | `ForeignKeyInput` |
+| `DELETE /tenants/{tenant}/postgres/{instance}/editor/foreign-keys/{schema}/{table}/{name}` | Drops a foreign key. |  |
+| `PATCH /tenants/{tenant}/postgres/{instance}/editor/foreign-keys/{schema}/{table}/{name}` | Changes a foreign key: dropped and added with the new definition in one statement. | `ForeignKeyChange` |
+| `POST /tenants/{tenant}/postgres/{instance}/editor/indexes` | Creates an index (`unique`, partial with `where`, a `method`). | `IndexInput` |
+| `DELETE /tenants/{tenant}/postgres/{instance}/editor/indexes/{schema}/{name}` | Drops an index. |  |
+| `PATCH /tenants/{tenant}/postgres/{instance}/editor/indexes/{schema}/{name}` | Renames an index. | `IndexChange` |
+| `POST /tenants/{tenant}/postgres/{instance}/editor/policies` | Creates a row level security policy. | `PolicyInput` |
+| `DELETE /tenants/{tenant}/postgres/{instance}/editor/policies/{schema}/{table}/{name}` | Drops a policy. |  |
+| `PATCH /tenants/{tenant}/postgres/{instance}/editor/policies/{schema}/{table}/{name}` | Changes a policy: its roles, `using`, `with_check` and name. | `PolicyChange` |
 | `POST /tenants/{tenant}/postgres/{instance}/editor/query` | Runs one statement on a PostgreSQL instance: in `BEGIN READ ONLY` and rolled back unless `write` (refused with `403 read_only` when it would write, as on SQLite); as the application role unless `role: owner` (never the superuser). | `QueryInput` |
+| `GET /tenants/{tenant}/postgres/{instance}/editor/schema` | The structure of a PostgreSQL schema (`public` by default): tables and views with columns, indexes, foreign keys, row level security and policies, read from the catalog in one read-only statement as the owner role; with the instance's roles for policies. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/schemas` | The schemas of a PostgreSQL instance (system schemas left out). |  |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/tables` | Tables, views and materialized, foreign and partitioned tables of a PostgreSQL schema (`public` without `schema`). |  |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/tables/{schema}/{table}` | A PostgreSQL table with its columns. |  |
+| `PUT /tenants/{tenant}/postgres/{instance}/editor/tables/{schema}/{table}/row-security` | Turns row level security of a table on or off, and `FORCE` for its owner. | `RowSecurityInput` |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/tables/{schema}/{table}/rows` | A page of a PostgreSQL table's rows, ordered by its primary key (or physical position), with the columns' declared types. |  |
 | `POST /tenants/{tenant}/postgres/{instance}/exports` | Exports the database in `pg_dump`'s custom format without interrupting it. The export runs on the instance's runner; poll the job and download the file within seven days. Gives all data away, so it needs `config:deploy` like a restore. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/exports/{job}/download` | Downloads a finished export (`application/octet-stream`, `pg_restore` reads it), named `<application>-<environment>-<resource>-<time>.dump`. Audited. |  |
@@ -810,6 +831,26 @@ Fields marked * are required.
 - `name`: Label.
 - `streams`: Exported streams.
 
+## ForeignKeyChange
+
+- `columns`*
+- `dry_run`
+- `name`: Default: the current name.
+- `on_delete`
+- `on_update`
+- `references`*
+
+## ForeignKeyInput
+
+- `columns`*
+- `dry_run`
+- `name`: Default: `<table>_<columns>_fkey`.
+- `on_delete`: `no_action` (default), `restrict`, `cascade`, `set_null` or `set_default`.
+- `on_update`
+- `references`*
+- `schema`: Default `public`.
+- `table`*
+
 ## GroupInput
 
 - `name`*
@@ -830,6 +871,22 @@ Fields marked * are required.
 - `pool_id`*: Target pool of the route.
 - `status`: State of the version (default `draft` for a new version, unchanged for an existing one).
 - `version`: Version the document describes (created if missing); absent = the API itself.
+
+## IndexChange
+
+- `dry_run`
+- `name`*
+
+## IndexInput
+
+- `columns`*: Key columns, at least one.
+- `dry_run`: Only return the statements.
+- `method`: PostgreSQL: `btree` (default), `hash`, `gin`, `gist`, `spgist` or `brin`.
+- `name`: Default: `<table>_<columns>_idx`.
+- `schema`: `main` in SQLite; `public` by default in PostgreSQL.
+- `table`*
+- `unique`
+- `where`: A partial index's `WHERE` expression.
 
 ## InstanceInput
 
@@ -879,6 +936,11 @@ Fields marked * are required.
 
 - `manifest`*: `opngw.yaml` text.
 
+## ManualBranchInput
+
+- `mode`: `schema` (default: the schema and the migration history), `copy` (everything; PostgreSQL at most 5 GiB) or `empty`.
+- `name`*: 1–30 lowercase letters, digits and `-`, starting with a letter; unique per application. A PostgreSQL branch's standalone database is named after it (unique in the tenant).
+
 ## MeetingInput
 
 - `preferred_region`: Accepted for `RealtimeKit` compatibility; meetings run on the app's media node.
@@ -923,6 +985,26 @@ Fields marked * are required.
 - `name`*
 - `picture`
 - `preset_name`*
+
+## PolicyChange
+
+- `dry_run`
+- `name`
+- `roles`
+- `using`
+- `with_check`
+
+## PolicyInput
+
+- `command`: `all` (default), `select`, `insert`, `update` or `delete`.
+- `dry_run`
+- `name`*
+- `permissive`: `false`: `RESTRICTIVE`. Default `true`.
+- `roles`: Role names, `public` (default), `current_user` or `session_user`.
+- `schema`: Default `public`.
+- `table`*
+- `using`: Rows a statement may see or change (not for `insert`).
+- `with_check`: Rows a statement may write (not for `select` and `delete`).
 
 ## PoolInput
 
@@ -1088,6 +1170,12 @@ Fields marked * are required.
 - `subaddressing`: `user+tag@` reaches the rule of `user@` (default `true`).
 - `subdomain`: Receive at `<subdomain>.<domain>` (e.g. `mail`); empty for the sending domain itself. Default: the current setting, else the domain itself.
 - `takeover_apex`: Receive at a name whose MX records point at another provider (e.g. Microsoft 365). Without it such a name is refused with `409 foreign_mx`: opngw never takes a domain's mail over by default.
+
+## RowSecurityInput
+
+- `dry_run`
+- `enabled`*
+- `forced`: `true`: also for the table's owner (`FORCE`); `false`: `NO FORCE`; absent: unchanged.
 
 ## RuleInput
 
