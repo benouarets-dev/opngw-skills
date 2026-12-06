@@ -187,6 +187,21 @@ participants live under `…/api/tenants/$TENANT/realtime/kit/$APP/` (`meetings`
 `GET …/realtime/sessions`. `503 no_media_node` means no media node is connected
 (`opngw-agent media` with a `media` setup key).
 
+Analytics Engine (ADR-0140): datasets written with `writeDataPoint` are tables of Cloudflare's SQL
+API, the SQL as the plain-text body, answers in ClickHouse's `FORMAT JSON` (default; `UInt64` such
+as `count()` quoted), `JSONEachRow` or `TabSeparated`, errors as plain text (`422` with the
+position). Needs `config:read`. List datasets with `GET …/analytics_engine/datasets`.
+
+```sh
+curl -sf "$OPNGW_URL/client/v4/accounts/$TENANT/analytics_engine/sql" -H "Authorization: Bearer $OPNGW_TOKEN" \
+  --data "SELECT blob1 AS path, count() AS n FROM page_views WHERE timestamp > now() - INTERVAL '1' DAY GROUP BY path ORDER BY n DESC LIMIT 10"
+```
+
+Supported: SELECT/WHERE/GROUP BY/HAVING/ORDER BY/LIMIT/OFFSET/FORMAT, `SHOW TABLES`, the columns
+`timestamp`, `index1`, `blob1…20`, `double1…20`, `_sample_interval` (always 1), `count`, `sum`,
+`avg`, `min`, `max`, `countIf`, `sumIf`, `avgIf`, `argMax`, `argMin`, `quantileExactWeighted`,
+`toStartOfInterval`, `toStartOf*`, `intDiv`, `now()`, UTC only; no joins or subqueries.
+
 Enterprise SSO of a directory organization (ADR-0109): save the connection (SAML metadata or OIDC
 issuer), claim and verify the customer's domain, test, then switch it on; or hand the customer's IT
 a setup link instead:
