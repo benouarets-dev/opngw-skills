@@ -384,6 +384,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/storage/buckets/{name}/object/content` | An object's content, streamed as an attachment. |  |
 | `POST /tenants/{tenant}/storage/buckets/{name}/object/link` | A presigned link to an object at the public S3 endpoint (`[hosting] storage_endpoint`). | `ObjectLinkInput` |
 | `GET /tenants/{tenant}/storage/buckets/{name}/objects` | Objects and folders directly below a prefix. |  |
+| `GET /tenants/{tenant}/storage/buckets/{name}/replication` | Where a bucket is kept and how its replicas are doing (ADR-0139). |  |
 | `POST /tenants/{tenant}/storage/buckets/{name}/uploads` | Starts a multipart upload (parts of at least 5 MiB except the last, at most 32 MiB each). | `ObjectUploadInput` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}` | Abandons a multipart upload and its parts. |  |
 | `POST /tenants/{tenant}/storage/buckets/{name}/uploads/{upload}/complete` | Completes a multipart upload. | `ObjectUploadComplete` |

@@ -218,8 +218,17 @@ Storage nodes for object storage (M19) join with a setup key of the role **Stora
 ```sh
 OPNGW_SETUP_KEY_FILE=/run/secrets/opngw-setup-key opngw-agent storage \
   --endpoint https://control.example.com:8444 --ca /etc/opngw/sync-ca.pem \
-  --state-dir /var/lib/opngw-storage --listen 10.0.0.7:9000
+  --state-dir /var/lib/opngw-storage --listen 10.0.0.7:9000 \
+  --advertise-url http://10.0.0.7:9000 --replication-listen 10.0.0.7:9001
 ```
+
+Several storage nodes replicate each bucket (ADR-0139): every node needs `--advertise-url` (the S3
+URL the other nodes forward to; without it the node keeps its data alone, so never put two such
+nodes behind one endpoint) and reaches the others on the replication port (default listen address
+with port 9001, signed calls, keep it private). The `s3.` platform route lists every storage node as
+upstream. `[storage]` in `control.toml`: `replication_factor` (default 3), `failover_after_secs`
+(30), `replace_after_secs` (900). Writes are acknowledged by a majority of a bucket's replicas;
+reads see every acknowledged write on any node.
 
 Database nodes for SQLite (M19) join with a setup key of the role **Database** and run
 `opngw-agent database` with the same options (state `/var/lib/opngw-database`, default listen

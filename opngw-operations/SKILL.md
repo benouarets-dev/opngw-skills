@@ -134,6 +134,12 @@ export function verify(secret, header, rawBody) {
   in the environment's network) once `[hosting.bindings]` is set; without it buckets and SQLite
   keep the public endpoints.
 - Bucket writes beyond `[hosting] storage_quota_bytes` answer `403 QuotaExceeded`.
+- Bucket replication (ADR-0139): `GET /api/v1/storage/replication` (platform) lists every bucket's
+  replicas with `status` `replicated`, `degraded` (fewer than `[storage] replication_factor`, one
+  filling or behind), `unavailable` (no primary serves) or `unplaced` (no storage node started with
+  `--advertise-url`). A silent primary is replaced after `failover_after_secs`, a silent replica
+  after `replace_after_secs`; a node that comes back repairs on its own. Writes answering
+  `503 ServiceUnavailable` did not reach a majority of replicas.
 
 ## Move a tenant
 
