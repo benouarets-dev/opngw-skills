@@ -420,11 +420,14 @@ loaded one), `"backup": "none"` starts the objects empty there; while that runne
 approved a move is `409 object_storage_available`. Nothing moves by itself.
 
 Sign-in: `auth: { kind: oidc, directory: Shop, domain: id.shop.example, component: web, redirect:
-/auth/callback, scopes: [shop:api] }` (all optional but `kind`; `domain` lets opngw create the
-directory) gives `${auth-issuer}`, `${auth-client-id}`, `${auth-directory-id}` and the secret
-`auth-client-secret`: opngw takes or creates the user directory and registers a web client with the
-component's route hosts as redirect URIs at the first deployment; nothing is entered by hand.
-Another directory or client is chosen in the application's settings.
+/auth/callback, scopes: [shop:api], organizations: optional }` (all optional but `kind`; `domain`
+lets opngw create the directory) gives `${auth-issuer}`, `${auth-client-id}`, `${auth-directory-id}`
+and the secret `auth-client-secret`: opngw takes or creates the user directory and registers a web
+client with the component's route hosts as redirect URIs at the first deployment; nothing is entered
+by hand. `organizations` (`none`, `optional`, `required`) decides whether tokens carry the person's
+`org_id`; an application that picks its tenant from it needs `optional` or `required`. Set, every
+deployment keeps the client at it; left out, a new client gets `none`. Another directory or client
+is chosen in the application's settings.
 
 External: `provider: external` on `bucket`, `postgres` or `mysql` (MySQL only external; SQLite never)
 creates nothing and asks per environment for the URL secret `db-url` (`postgres://…` or
