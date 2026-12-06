@@ -100,7 +100,8 @@ the account page. With *Organizations* switched on for the application, tokens c
 
 To manage people from the backend (invite, create organizations, members, disable, export, delete) use the
 management API with a token holding `people:manage`: `/api/v1/tenants/{tenant}/realms/{realm}/users`,
-`/invitations`, `/organizations` (`opngw-api`). Never from browser code.
+`/invitations`, `/organizations` (`opngw-api`). Never from browser code. A hosted application gets its own
+token from a `kind: management_access` resource (ADR-0138, `opngw-app`) instead of a personal one.
 
 The application scopes every query by `issuer` + `organization` from the identity header. `organization=<id>` in
 the authorization request asks for one; without it people choose.

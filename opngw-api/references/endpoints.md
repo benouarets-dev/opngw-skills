@@ -121,6 +121,12 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `PUT /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Sets a variable of one environment. | `VariableInput` |
 | `GET /tenants/{tenant}/github` | GitHub in a tenant: whether the app exists and the installations the caller can use here. |  |
 | `GET /tenants/{tenant}/github/repositories` | Repositories for the repository picker: those of the organization's installations and of the caller's own, each tagged with its source. |  |
+| `GET /tenants/{tenant}/grants` | The tenant's management grants, newest request first. |  |
+| `DELETE /tenants/{tenant}/grants/{id}` | Revokes the grant and its token; the environment's next deployment asks again. |  |
+| `GET /tenants/{tenant}/grants/{id}` | One grant. |  |
+| `POST /tenants/{tenant}/grants/{id}/approve` | Approves the pending request: the grant takes its scopes and directory, and the deployment that waited on it starts. |  |
+| `POST /tenants/{tenant}/grants/{id}/deny` | Denies the pending request; an earlier approval stays, and the next deployment asks again. |  |
+| `POST /tenants/{tenant}/grants/{id}/rotate` | Issues a new token (the previous one works for ten more minutes) and redeploys the environment so its components get it. |  |
 | `GET /tenants/{tenant}/managed-routes` | Routes of the tenant's live applications, as the gateway serves them. |  |
 
 ## billing
