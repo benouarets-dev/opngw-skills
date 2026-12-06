@@ -1,6 +1,6 @@
 # Database editor, structure, advisors and manual branches
 
-Endpoints below `/api/v1/tenants/{tenant}`; `…` is `…/databases/{id}` (SQLite) or
+Endpoints are below `/api/v1/tenants/{tenant}/…`; a leading `…` is `…/databases/{id}` (SQLite) or
 `…/postgres/{instance}` (PostgreSQL, ids from `opngw db ls --postgres`).
 
 ## Browse and query (ADR-0083)
