@@ -158,6 +158,23 @@ the zone: opngw publishes them itself (`purpose: verification:…`) and verifies
 record resolves; `…/verify` stays available. Installations may trust lab suffixes (`[domains]
 trusted_suffixes`), where domains count as verified at once.
 
+TURN for WebRTC (ADR-0154, like Cloudflare's TURN service): create a key once, then let the
+backend fetch short-lived ICE servers per client with the key's token (never ship the token to
+clients):
+
+```sh
+KEY=$(jq -n '{name: "calls"}' | curl -sf -X POST "$OPNGW_URL/api/tenants/$TENANT/realtime/turn/keys?api-version=1" \
+  -H "Authorization: Bearer $OPNGW_TOKEN" -H "Content-Type: application/json" -d @-)
+TURN_KEY_ID=$(jq -r .uid <<<"$KEY"); TURN_KEY_TOKEN=$(jq -r .key <<<"$KEY")   # token shown once
+curl -sf -X POST "$OPNGW_URL/realtime/v1/turn/keys/$TURN_KEY_ID/credentials/generate-ice-servers" \
+  -H "Authorization: Bearer $TURN_KEY_TOKEN" -H "Content-Type: application/json" -d '{"ttl": 86400}' | jq .iceServers
+```
+
+`/realtime/v1` replaces `https://rtc.live.cloudflare.com/v1` (same paths and answers; `…/credentials/
+generate` is the older single-object form, `…/credentials/{username}/revoke` ends one early). `ttl`
+is 1–172800 s. Usage per key and day: `GET …/realtime/usage?days=30`. A 503 `turn_not_configured`
+means the operator has not set `[realtime.turn] hosts`.
+
 Enterprise SSO of a directory organization (ADR-0109): save the connection (SAML metadata or OIDC
 issuer), claim and verify the customer's domain, test, then switch it on; or hand the customer's IT
 a setup link instead:

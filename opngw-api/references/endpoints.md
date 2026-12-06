@@ -373,6 +373,17 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/certificates/{serial}/pem` | Certificate with intermediate as PEM bundle (no private key). |  |
 | `POST /tenants/{tenant}/certificates/{serial}/revoke` | Revokes a certificate; it appears in the next CRL. |  |
 
+## realtime
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/realtime/turn/keys` | The tenant's TURN keys. |  |
+| `POST /tenants/{tenant}/realtime/turn/keys` | Creates a TURN key; its API token is not shown again. | `TurnKeyInput` |
+| `DELETE /tenants/{tenant}/realtime/turn/keys/{id}` | Deletes a TURN key: every credential issued under it ends with the next snapshot. |  |
+| `GET /tenants/{tenant}/realtime/turn/keys/{id}` | One TURN key. |  |
+| `PATCH /tenants/{tenant}/realtime/turn/keys/{id}` | Renames a TURN key. | `TurnKeyUpdate` |
+| `GET /tenants/{tenant}/realtime/usage` | The tenant's realtime usage per day (TURN keys; SFU apps with ADR-0155). |  |
+
 ## storage
 
 | Endpoint | Purpose | Body |
@@ -1151,6 +1162,15 @@ Fields marked * are required.
 
 - `environments`: Environments push tokens may deploy (default: every one but previews).
 - `subject`*: Pattern of the `sub` claim: `repo:<owner>/<name>:ref:refs/heads/main`, `repo:<owner>/<name>:ref:refs/tags/v*`, `repo:<owner>/<name>:environment:production` or `repo:<owner>/<name>:pull_request`.
+
+## TurnKeyInput
+
+- `application_id`
+- `name`*
+
+## TurnKeyUpdate
+
+- `name`*
 
 ## UserUpdate
 
