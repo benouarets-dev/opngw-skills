@@ -420,15 +420,10 @@ holds the objects is gone (removed or no longer approved; deployments fail with
 loaded one), `"backup": "none"` starts the objects empty there; while that runner is still
 approved a move is `409 object_storage_available`. Nothing moves by itself.
 
-Sign-in: `auth: { kind: oidc, directory: Shop, domain: id.shop.example, component: web, redirect:
-/auth/callback, scopes: [shop:api], organizations: optional }` (all optional but `kind`; `domain`
-lets opngw create the directory) gives `${auth-issuer}`, `${auth-client-id}`, `${auth-directory-id}`
-and the secret `auth-client-secret`: opngw takes or creates the user directory and registers a web
-client with the component's route hosts as redirect URIs at the first deployment; nothing is entered
-by hand. `organizations` (`none`, `optional`, `required`) decides whether tokens carry the person's
-`org_id`; an application that picks its tenant from it needs `optional` or `required`. Set, every
-deployment keeps the client at it; left out, a new client gets `none`. Another directory or client
-is chosen in the application's settings.
+Sign-in: `auth: { kind: oidc, directory: Shop, domain: id.shop.example }` gives `${auth-issuer}`,
+`${auth-client-id}`, `${auth-directory-id}`, secret `auth-client-secret` (directory and web client
+made at the first deployment). `component`, `redirect`, `scopes`, `organizations` (`org_id`) and the
+directory's `roles`, `groups`, `attributes` (kept by every deployment): [references/sign-in.md](references/sign-in.md).
 
 External: `provider: external` on `bucket`, `postgres` or `mysql` (MySQL only external; SQLite never)
 creates nothing and asks per environment for the URL secret `db-url` (`postgres://…` or

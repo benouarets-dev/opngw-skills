@@ -93,6 +93,7 @@ Otherwise use any OpenID Connect library with the discovery document
 - Services: an application of the kind `service` with `client_credentials`.
 
 Customers that are organizations (B2B) are part of it: do not build teams, invitations or roles. In the console
+(or, for a hosted application, with `roles`, `groups` and `attributes` on its `kind: oidc` resource; `opngw-app`)
 define roles with permissions, create the organization, invite its first member; members invite each other on
 the account page. With *Organizations* switched on for the application, tokens carry `org_id`, `roles` and
 `permissions`, and routes can require them:

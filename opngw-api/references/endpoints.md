@@ -501,7 +501,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `PUT /tenants/{tenant}/realms/{realm}/clients/{client}` | Changes an application (everything but its kind). | `ClientInput` |
 | `PUT /tenants/{tenant}/realms/{realm}/clients/{client}/branding` | Changes the look of the sign-in pages for one application. | `Branding` |
 | `POST /tenants/{tenant}/realms/{realm}/clients/{client}/secret` | Replaces the secret of an application at once. |  |
-| `GET /tenants/{tenant}/realms/{realm}/groups` | Names of the groups in a directory. |  |
+| `GET /tenants/{tenant}/realms/{realm}/groups` | Names of the groups in a directory; with `details=true` each with `managed_by`. |  |
 | `POST /tenants/{tenant}/realms/{realm}/groups` | Creates an empty group. | `GroupInput` |
 | `DELETE /tenants/{tenant}/realms/{realm}/groups/{group}` | Deletes a group and its memberships. |  |
 | `GET /tenants/{tenant}/realms/{realm}/invitations` | Open invitations. |  |
