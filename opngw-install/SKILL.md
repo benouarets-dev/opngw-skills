@@ -119,6 +119,15 @@ the host runs); a restore moves replaced namespaces to `.opngw-replaced.<namespa
 `.opngw-stale-*` directories (owned by 65534, from agents before 0.1.6) are old replaced data the
 runner cannot delete: remove them as root when no longer needed.
 
+Mail (ADR-0157): `--mail-hostname mx1.example.com` writes `[smtp]` into `gateway.toml` (listener
+on 2525, Docker publishes host port 25 via `SMTP_BIND`) and `[email]` + `[email.routing] mx` into
+`control.toml`; `--email-relay host:port` (`--email-relay-tls starttls|tls|none`) sends through a
+relay instead of direct delivery; `--email-spf` sets the return-path SPF mechanisms (default
+`a:<mail hostname>`); `--smtp-bind` overrides the host bind. `[smtp] dnsbl = [...]` adds DNS
+blocklists (none by default). Needs from the operator: port 25 open inbound, A record and MX
+records for receiving; PTR-matched egress IPs and outbound port 25 for direct delivery. Lab check:
+`E2E_HOST=opngw-dev scripts/e2e-devhost.sh … mail` (Mailpit relay, dnsmasq lab zone).
+
 Hosted applications and builds are tenant code. `install.sh` installs `opngw-firewall.service`
 (`deploy/host/opngw-firewall.sh`, needs iptables and systemd, else it warns): application networks
 come from `OPNGW_TENANT_SUBNETS` (`10.234.0.0/16`) and reach the internet and public addresses,
