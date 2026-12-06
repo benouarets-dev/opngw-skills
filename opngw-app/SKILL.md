@@ -316,7 +316,7 @@ name in the environment's network (no component may have that name; `opngw…` n
 | `db: { kind: postgres, database: orders }` | Binds the tenant's standalone database `orders` (console → Databases): the same values as an own instance except `db-superuser-password`, with `${db-host}` = `db` (the binding); no `version`, `grants` or `owner`. The database can't be deleted while bound |
 | `db: { kind: postgres, extensions: [vector, postgis, pg_trgm] }` | Extensions from opngw's allow-list, created by the superuser at every start (ADR-0126); `vector`/`postgis` need opngw's PostgreSQL image. List and Strata's `vectorIndex`: [references/vectorize.md](references/vectorize.md) |
 | `db: { kind: sqlite, changes: { tables: [orders], retention: 1d } }` | Change stream of a SQLite or opngw-run PostgreSQL resource (ADR-0128): insert/update/delete events with `type`, `table`, `record`, `old_record` (primary key), `primary_key`, `cursor`; `GET …/environments/{env}/changes[/{db}/events?after=]`; `changes.webhooks: [{ name, tables, events, queue | workflow }]` deliver them at least once into a queue or workflow. Details: [references/database-changes.md](references/database-changes.md) |
-| Advisors and query logs (ADR-0126 addendum) | `opngw db advisors <sqlite-db>` / `--postgres <instance>` (`GET …/databases/{id}/advisors`, `GET …/postgres/{instance}/advisors?category=&level=`): `rls_disabled_in_public` (error: the app role reaches a table without RLS), `policy_exists_rls_disabled`, `rls_enabled_no_policy`, `unindexed_foreign_keys`, `unused_index`, `duplicate_index`, `no_primary_key` (SQLite: FK and duplicate indexes only). PostgreSQL statements: `opngw db query-stats <instance> --order mean` (`pg_stat_statements`, live; `409 query_stats_unavailable` until the instance was redeployed) and `opngw db query-logs <instance>` (5-minute windows with mean ≥ 100 ms, kept 7 days) |
+| Editor, structure, advisors, manual branches | Browse and query, the table/relation/policy editor with generated SQL and `dry_run` (`opngw db schema`, `index`, `fk`, `rls`, `policy`), advisors and query logs, manual branches without a preview (`opngw db branch`), database regions: [references/database-editor.md](references/database-editor.md) |
 | RLS with the caller's identity (PostgreSQL) | `auth.uid()`, `auth.jwt()`, `auth.role()`, `auth.has_scope()` in every opngw-run instance (ADR-0129); set claims per transaction with the SDK's `claimsStatement(identityClaims(identity))`; policies `USING (owner_id = (SELECT auth.uid()))`. Details: [references/rls-claims.md](references/rls-claims.md) |
 | `embeddings: { kind: vectorize, dimensions: 768, store: db }` | Vector index like Cloudflare Vectorize in the PostgreSQL resource `store` (ADR-0126): `env.embeddings.query(vector, { topK, filter })`, `upsert`, `getByIds`, `deleteByIds`, `describe`; details: [references/vectorize.md](references/vectorize.md) |
 | `config: { kind: kv }` | KV namespace like Workers KV (own database, 1 GiB): `env.config.get/getWithMetadata/put/delete/list` (SDK, RPC `/v1/kv/config/…`); strongly consistent, `cacheTtl` (≥ 30 s) caches on the runner; keys ≤ 512 B, values ≤ 2 MiB, metadata ≤ 1 KiB JSON, expiration ≥ 60 s; no variables or secrets. Browse: `…/environments/{env}/kv/config/keys|values/{key}` |
@@ -393,14 +393,8 @@ host's SDK reported; `null` until then), workflow resources `workflow`. `GET …
 shows each environment's `object_storage` (`runner`, `runner_name`, `available`, `directory` in
 the runner's `objects` volume), `null` before its first deployment with Durable Objects.
 
-Browse and query a SQLite database (console or API, audited, read-only unless `"write": true`,
-which needs `config:deploy`): `GET …/databases/{id}/editor/tables`,
-`…/editor/tables/main/{table}` and `…/rows?page=&per_page=`, `POST …/editor/query` with
-`{"sql", "write"}` (one statement; `403 read_only` for a write without `write`, `400 sql_error`).
-PostgreSQL instances likewise under `…/postgres/{instance}/editor/…` (schemas, tables of
-`?schema=`, default `public`), `{"sql", "write", "role": "app" | "owner"}`: the statement runs
-in `BEGIN READ ONLY` and is rolled back unless `write`; errors carry `sqlstate` and `position`;
-`409 not_running` while the instance is down.
+The database editor, its structure and policy editor, advisors and manual branches:
+[references/database-editor.md](references/database-editor.md).
 
 Backups are continuous and kept seven days. Restore to a point in time (every later change is lost;
 ask first): SQLite `POST /api/v1/tenants/{tenant}/databases/{id}/restore`, PostgreSQL
