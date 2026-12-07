@@ -72,10 +72,13 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   (gzip NDJSON) in the bucket; at least once, 5 retries, no DLQ; no Parquet/Iceberg/SQL/HTTP
   ingest yet.
 - Wrangler `containers` (`class_name` of a bound Durable Object class, `image` = registry
-  reference, `instance_type` lite/basic/standard-1…4 or `{vcpu, memory_mib}`, `max_instances`
+  reference or a Dockerfile/build directory `./…` with optional `image_build_context` and
+  `image_vars`, `instance_type` lite/basic/standard-1…4 or `{vcpu, memory_mib}`, `max_instances`
   1–20, default 10) → `OPNGW_CONTAINERS`; the class gets `ctx.container` and
   `@cloudflare/containers` works unchanged: one container per object in the environment's
-  network. A Dockerfile as `image` is `unsupported_binding` (push the image first); no
+  network. A Dockerfile `image` becomes a build-only component `container-<class>`
+  (`kind: worker`, `replicas: 0`) built with each deployment, named in `OPNGW_CONTAINERS` as
+  `${OPNGW_IMAGE_container-<class>}`; not for `cloudflare.config.ts` projects. No
   `enableInternet: false`, no outbound interception, no `connect()`.
 - Refused with `unsupported_binding`, each naming its ROADMAP item: `ai`,
   `vpc_services`, `unsafe`. Python Workers:

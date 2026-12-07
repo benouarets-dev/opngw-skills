@@ -120,7 +120,8 @@ manifest `opngw.yaml` with `version: 1`: components (`api`, `application`, `work
 with a build context and Dockerfile, an image or a preset, ports, replicas, resources, health checks,
 volumes, variables, secret names (never values), dependencies, routes in the normal route model and
 environments. A `worker` has no route: a queue consumer, or with `port` and `protocol: tcp` a
-service only other components reach. An `isolate` (ADR-0086) runs a Workers-style module
+service only other components reach; with `replicas: 0` it is only built, and other components
+get its image as `${OPNGW_IMAGE_<component>}`. An `isolate` (ADR-0086) runs a Workers-style module
 (`export default { fetch(request, env) }`) in workerd instead of a container: `isolate: { main:
 index.js, compatibility_date: YYYY-MM-DD, compatibility_flags: [...] }`, the bundle in `/worker`
 of the built image, routes like an `api`, `resources.memory` 16Mi–512Mi; no port, start, release,
