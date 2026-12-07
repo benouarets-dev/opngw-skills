@@ -171,8 +171,9 @@ person owns `max_per_user` organizations already; `409`: the slug is taken.
 Owners (tenant console: Settings → Danger zone; `opngw org delete <org> [--cascade] [--yes]`) and
 platform admins (platform console: the organization's page) only; management tokens are refused.
 `GET /api/v1/organizations/{org}/deletion` lists what keeps it (`blockers`: `[{kind, count}]` of
-applications, postgres, databases, buckets, managed_dns_records, registry_repositories,
-github_installations, domains). `DELETE /api/v1/organizations/{org}` with
+applications, postgres, databases, buckets, pipelines, pipeline_sinks, pipeline_streams,
+iceberg_catalogs, storage_keys, managed_dns_records, registry_repositories, github_installations,
+domains). `DELETE /api/v1/organizations/{org}` with
 `{"confirm": "<slug>", "cascade": false}`: `400 confirmation_mismatch` for another slug,
 `409 organization_not_empty` (blockers in `diagnostics.blockers`) while resources exist. With
 `"cascade": true` they are deleted through their own paths (workloads first, then data, DNS
