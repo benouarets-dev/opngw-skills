@@ -437,6 +437,10 @@ trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified wit
   (`install.sh --mfa-required-for-admins false`, kept on `--update`). A lost phone without
   recovery codes: another platform admin removes it on the Privacy page, or on the host
   `docker compose exec control opngw-control mfa reset <email>` (audited `mfa.reset`).
+  On iPhone a pending request is also a Live Activity (needs `[push]`, ends once none is open).
+  On a phone browser the approval page offers a same-device link (`opngw://approve`,
+  `opngw-auth://approve`): one-time, two minutes, Face ID in the app, only from the browser's
+  sign-in address (else the app picks the number); audit `mfa.approve` names `method`.
 - The management API is served in plain HTTP on loopback only; any other address needs `tls`.
 - Probes: `/healthz`, `/readyz` and `/metrics` on the gateway's admin address. Keep it internal.
 - Control plane database (ADR-0150): `[database] url` is SQLite (default, exactly one
