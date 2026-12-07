@@ -35,6 +35,7 @@ tenant console → Settings → API tokens (tenant, scopes, 1–365 days); it is
 | `people:read`, `people:manage` | People and organizations of user directories (`opngw-auth`) |
 | `registry:pull`, `registry:push` | `docker pull`/`push` in the organization's image registry (`opngw-app`) |
 | `stream:read`, `stream:write` | Stream's videos, uploads, signing keys, watermarks and webhook only (`opngw-app` references/stream.md) |
+| `pipelines:send` | Sending records to the tenant's pipeline streams over their HTTP ingest endpoint only (`opngw-app` references/pipelines.md) |
 
 A token works for its tenant only, never beyond its owner's rights, and not for members or single
 sign-on.

@@ -394,6 +394,25 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/audit/export` | Export of a tenant's audit records with their hashes (JSON Lines). |  |
 | `POST /tenants/{tenant}/export` | Exports the tenant: an archive encrypted with the passphrase (`application/octet-stream`). | `TenantExportInput` |
 
+## pipelines
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/pipelines/v1/pipelines` | The tenant's pipelines. |  |
+| `POST /tenants/{tenant}/pipelines/v1/pipelines` | Creates a pipeline from its SQL (`INSERT INTO <sink> SELECT … FROM <stream>`). |  |
+| `DELETE /tenants/{tenant}/pipelines/v1/pipelines/{id}` | Removes a pipeline; its staged records are removed in the background. |  |
+| `GET /tenants/{tenant}/pipelines/v1/pipelines/{id}` | A pipeline by id or name. |  |
+| `GET /tenants/{tenant}/pipelines/v1/sinks` | The tenant's sinks. |  |
+| `POST /tenants/{tenant}/pipelines/v1/sinks` | Creates a sink: a bucket of the tenant and the files' format. |  |
+| `DELETE /tenants/{tenant}/pipelines/v1/sinks/{id}` | Removes a sink no pipeline uses. |  |
+| `GET /tenants/{tenant}/pipelines/v1/sinks/{id}` | A sink by id or name. |  |
+| `GET /tenants/{tenant}/pipelines/v1/streams` | The tenant's streams. |  |
+| `POST /tenants/{tenant}/pipelines/v1/streams` | Creates a stream. |  |
+| `DELETE /tenants/{tenant}/pipelines/v1/streams/{id}` | Removes a stream no pipeline uses. |  |
+| `GET /tenants/{tenant}/pipelines/v1/streams/{id}` | A stream by id or name. |  |
+| `PATCH /tenants/{tenant}/pipelines/v1/streams/{id}` | Changes a stream's `http` and `worker_binding` (the rest is fixed). |  |
+| `POST /tenants/{tenant}/pipelines/v1/validate_sql` | Checks a pipeline's SQL against its stream. |  |
+
 ## pki
 
 | Endpoint | Purpose | Body |
