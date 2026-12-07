@@ -272,7 +272,11 @@ one private network per application environment (reach other components by name,
 `<component>.<application>.internal` / `<component>.<environment>.<application>.internal` for
 your own environments on the same runner; `smtp.opngw` is the SMTP submission host), `start`
 replaces the image's `CMD`, and `OPNGW_APPLICATION`, `OPNGW_ENVIRONMENT`, `OPNGW_COMPONENT` and
-`OPNGW_REPLICA` are set. Listen on the declared port on all interfaces of the container. Without
+`OPNGW_REPLICA` are set. `OPNGW_COMPONENTS` (ADR-0162, agent ≥ 0.1.6) lists the sibling
+components with a port, `{"version":1,"components":{"api":{"host","port","protocol","url"}}}`
+(no `url` for `tcp`; no workflows, isolates, build-only workers or databases); the SDKs read it
+(`component("api").url` / `.address` as gRPC target) — use it instead of hard-coding ports; the
+names never resolve in browsers. Listen on the declared port on all interfaces of the container. Without
 `resources` a container gets 1 GiB of memory and one CPU core. With the host firewall
 (`opngw-install`) an environment reaches its own components, the internet and public addresses,
 not other tenants, the host or private ranges; other applications only through the gateway.
