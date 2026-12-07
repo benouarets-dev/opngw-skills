@@ -133,7 +133,7 @@ sending and routing and turns routing on. The answer has `status` (`pending`, `a
 step means Microsoft 365/Exchange receives the apex: use `routing_subdomain`, do not take it over.
 CLI: `opngw email domains enable example.com --purpose both --dns auto`.
 
-DNS records through the tenant's DNS provider (ADR-0115; Cloudflare or Technitium): A, AAAA,
+DNS records through the tenant's DNS provider (ADR-0115; Cloudflare, Technitium or Hetzner): A, AAAA,
 CNAME, TXT, MX (`10 mail.example.com`), SRV (`10 5 5060 sip.example.com` at `_sip._tcp.<domain>`),
 CAA (`0 issue "letsencrypt.org"`) and NS, only at names the tenant owns (route or application
 hosts, names under its verified domains or its organization's; `403 dns_name_not_owned` otherwise,
