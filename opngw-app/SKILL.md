@@ -190,9 +190,9 @@ the runtime APIs and the CLI flow are in [references/workers.md](references/work
 Live (ADR-0102): `GET …/applications/{id}/logs/stream?environment=&component=` is a server-sent
 event stream (`event: line` JSON `{component, replica, stream, time, text}`, last 100 lines
 first, ends after 30 min or with `event: error`); `GET …/deployments/{d}/events` streams the
-deployment view until it is finished; `GET …/applications/{id}/metrics?environment=` gives
-running/ready/failing containers per component and cold starts. `opngw environments` lists
-environments and previews.
+deployment view until it is finished; `GET …/applications/{id}/metrics?environment=&from=&step=`
+gives containers per component, cold starts and request metrics (ADR-0158; `opngw app metrics`,
+[references/metrics-and-apis.md](references/metrics-and-apis.md)). `opngw environments` lists them.
 
 Hosts of an environment (ADR-0137): `environments.<env>.hosts: { example.com: example.lab }` serves
 route hosts and the `domain` of a `kind: oidc` resource equal to or under a key with that suffix
@@ -261,9 +261,9 @@ without a body), `max_body` (1Ki–1Gi), `websocket: true` and `cors: { origins,
 An `api` component names its contract with `openapi: ./openapi.yaml` (relative to its build
 context) or `{ path, validation: block | monitor | off }`; each deployment reads it from the
 repository (a connected repository is required), refuses a missing or invalid one, and the gateway
-validates requests against it (`block`: 400). The document as deployed:
-`GET …/applications/{id}/environments/{env}/openapi/{component}`. Replicas change without a commit
-via `PUT …/applications/{id}/replicas` `{"environment", "component", "replicas"}` (`null` hands it
+validates requests against it (`block`: 400). As deployed: `GET …/environments/{env}/openapi/{c}`
+(`?version=`); versions and portal: `GET …/apis` (references/metrics-and-apis.md). Replicas change
+without a commit: `PUT …/applications/{id}/replicas` `{"environment", "component", "replicas"}` (`null` hands it
 back to the manifest; `GET …/replicas` lists manifest value, override and what runs).
 
 Containers run on runner nodes ([Runners](https://developers.opngw.com/operators/runners)): images pinned by digest, no privileges,
