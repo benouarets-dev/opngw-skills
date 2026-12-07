@@ -154,6 +154,22 @@ passphrase percent-encoded in `x-transfer-passphrase`) need the console session 
 `__Host-opngw_session` and the console's `Origin`); management tokens are refused. Deploy the
 applications again after an import.
 
+## Delete an organization
+
+Owners (tenant console: Settings → Danger zone; `opngw org delete <org> [--cascade] [--yes]`) and
+platform admins (platform console: the organization's page) only; management tokens are refused.
+`GET /api/v1/organizations/{org}/deletion` lists what keeps it (`blockers`: `[{kind, count}]` of
+applications, postgres, databases, buckets, managed_dns_records, registry_repositories,
+github_installations, domains). `DELETE /api/v1/organizations/{org}` with
+`{"confirm": "<slug>", "cascade": false}`: `400 confirmation_mismatch` for another slug,
+`409 organization_not_empty` (blockers in `diagnostics.blockers`) while resources exist. With
+`"cascade": true` they are deleted through their own paths (workloads first, then data, DNS
+records at the provider, registry manifests, GitHub installations, verified domains); a failure
+leaves the rest, and the same request again continues. Tenants, members, invitations and tokens go
+with the organization; users and the audit log stay (`organization.delete`, ADR-0164). Read-only
+organizations (unpaid, `402`) are deleted by a platform admin. Deleting is final: ask the person to
+confirm before you cascade.
+
 ## Usage and billing
 
 - Usage of the current period (UTC month), tenant and organization, with daily series:
