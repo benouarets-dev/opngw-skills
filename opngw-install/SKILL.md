@@ -240,6 +240,16 @@ both settings are kept. Without a verified runner the deployment answers `sandbo
 `runtime_incompatible`) or `no_sandboxed_runner` (409). Isolate components cannot be sandboxed
 (`sandbox_unsupported`). Maintainers pin a new release with `./scripts/gvisor-bump.sh <release>` in the opngw repository.
 
+Builder nodes (M18, ADR-0167) take image builds off the runners: a setup key of the role
+**Builder**, then on the builder host `./install.sh --role builder --join https://control.example.com:8444
+--join-ca sync-ca.pem --setup-key-file <file> [--node-name builder-1] [--registry-auth <file>]
+[--registry-ca <file>]` (rootless BuildKit plus `opngw-agent build` as compose project
+`opngw-builder`). A builder receives build jobs only (no workloads, secrets, configuration or node
+certificate). Builds go to the online builder with the fewest builds, else to the deployment's
+runner; a builder silent for two minutes loses its unfinished builds; each build stops after 55
+minutes. The login of an external registry lives on tmpfs for one build only
+(`--build-secrets-dir`) and is never in arguments or logs.
+
 Storage nodes for object storage (M19) join with a setup key of the role **Storage** and run
 `opngw-agent storage` (guide: docs/guides/storage.md); the S3 API listens on a private address:
 
