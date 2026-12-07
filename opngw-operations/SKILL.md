@@ -157,6 +157,15 @@ passphrase percent-encoded in `x-transfer-passphrase`) need the console session 
 `__Host-opngw_session` and the console's `Origin`); management tokens are refused. Deploy the
 applications again after an import.
 
+## Create an organization
+
+Platform admins create organizations in the platform console. Where the installation allows it
+(`[organizations] self_service = true` in `control.toml`, ADR-0165), a signed-in person creates one
+with `opngw org create "<name>" [--slug <slug>] [--json]` or `POST /api/v1/organizations`
+(`{"name", "slug"}`) and becomes its owner. Management tokens are refused (403). `403
+self_service_disabled`: self-service is off, ask a platform admin; `403 organization_limit`: the
+person owns `max_per_user` organizations already; `409`: the slug is taken.
+
 ## Delete an organization
 
 Owners (tenant console: Settings → Danger zone; `opngw org delete <org> [--cascade] [--yes]`) and
