@@ -86,6 +86,9 @@ opngw-bindings) is attached to every application network and reaches the gateway
 listener (`gateway:7443`, mutual TLS) — ADR-0083. `--public-storage` / `--public-database`
 publish them as well on `s3.<domain>` / `db.<domain>` (`--storage-domain`, `--database-domain`)
 for tools outside the installation; `--update` drops them unless given again.
+`--public-storage` also writes `[hosting] storage_endpoint = "https://<storage domain>"`, the S3
+endpoint a bucket's Iceberg catalog hands to external clients (PyIceberg, DuckDB, Spark); without
+it loading a table answers 422 (the internal `http://storage:9000` is never vended).
 `--public-bucket-domain <fqdn>` adds managed public URLs of buckets (`https://<bucket id>.<fqdn>`,
 wildcard DNS `*.<fqdn>`; `[hosting.public_buckets] domain`, ADR-0127); custom domains of buckets
 work without it (`[hosting.public_buckets] upstream = ["storage:9000"]`). The

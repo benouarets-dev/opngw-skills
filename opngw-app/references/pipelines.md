@@ -60,7 +60,9 @@ Wrangler-shaped API (Cloudflare's envelope `{result, success, errors, messages}`
 - Formats: `json` (`compression` `uncompressed`/`gzip`, `timestamp_format`
   `rfc3339`/`unix_millis`, `decimal_encoding`) or `parquet` (`uncompressed`, `snappy`, `gzip`,
   `lz4`; **`zstd` is written as snappy**, the file names its codec; `row_group_bytes`). Default:
-  Parquet.
+  Parquet snappy. Sink responses report the written codec (`format.compression: "snappy"` for a
+  configured `zstd`, and always for `r2_data_catalog`) plus `warnings: ["zstd not supported,
+  written as snappy"]`.
 - Files: `<path>/<time_pattern>/<prefix><ms>-<id><suffix>.parquet|json|json.gz`; `%Y %m %d %H %M
   %S` in UTC of the batch's first record. A roll happens when the oldest staged record is
   `interval_seconds` old (default 300) or the staged bytes reach `file_size_bytes`; ≤ 64 MiB or
@@ -90,7 +92,11 @@ A pipeline whose rolls fail 3 times in a row shows `status: "failed"` and `failu
   reads, `config:write` changes. Errors `{"error":{"message","type","code"}}`
   (`NoSuchTableException`, `CommitFailedException` 409, …).
 - Load/create answers `config` with `s3.endpoint`, `s3.region=auto`, `s3.path-style-access`,
-  `s3.access-key-id`/`s3.secret-access-key` (the catalog's key).
+  `s3.access-key-id`/`s3.secret-access-key` (the catalog's key). `s3.endpoint` is only the public
+  storage endpoint (`[hosting] storage_endpoint`, set by `install.sh --public-storage`); never the
+  internal `http://storage:9000`. Without it create/register/load answer **422**
+  (`UnprocessableEntityException`, message names `--public-storage`) before changing anything;
+  namespaces, listings, sinks into tables and R2 SQL still work.
 - Files under `__r2_data_catalog/<warehouse id>/<table uuid>/{data,metadata}/`; metadata v2 JSON;
   manifests Avro null codec (deflate read; snappy from others refused).
 - Sink `type: r2_data_catalog`, `config: { bucket, namespace (default "default", dots = levels),
