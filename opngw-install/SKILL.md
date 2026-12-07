@@ -394,6 +394,9 @@ provider = "relay"               # relay (default, https://apn.opngw.com) | apns
 # team_id = "FGHIJ67890"
 # topics = ["com.opngw.app", "com.opngw.authenticator"]
 
+[mfa]                            # sign-in approval in the opngw app (ADR-0163 §5)
+required_for_admins = true       # platform admins, org owners/admins must connect an app
+
 [updates]                        # updates from the platform console through the updater container
 dir = "/var/lib/opngw/updates"   # volume shared with the updater (install.sh writes it)
 channel = "final"                # final | beta | dev, until chosen in the platform console
@@ -425,7 +428,9 @@ trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified wit
 - The mobile app signs in through the tenant console (`/app/authorize`, PKCE) and reaches the
   management API through the console's address. The apps read `/.well-known/opngw-configuration`
   and connect by QR code (Settings → Sign-in & security → Mobile apps, or `opngw app connect`).
-  `[push] provider = "none"` sends no pushes; the apps still fetch their notifications.
+  `[push] provider = "none"` sends no pushes; the apps still fetch their notifications. Accounts
+  with a connected app approve console sign-ins by number matching; recovery codes bypass it
+  (audited `mfa.bypass`). `[mfa] required_for_admins = false` for labs.
 - The management API is served in plain HTTP on loopback only; any other address needs `tls`.
 - Probes: `/healthz`, `/readyz` and `/metrics` on the gateway's admin address. Keep it internal.
 - Control plane database (ADR-0150): `[database] url` is SQLite (default, exactly one
