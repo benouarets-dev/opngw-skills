@@ -37,6 +37,13 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/public-certificates` | Requests a certificate from the ACME CA; it is ordered in the background and distributed to all gateways once issued. | `PublicCertificateRequest` |
 | `DELETE /tenants/{tenant}/public-certificates/{id}` | Deletes a certificate; gateways fall back to their default certificate for its hosts. |  |
 
+## analytics_engine
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/analytics_engine/datasets` | The tenant's Analytics Engine datasets, by name, with the bindings that write them. |  |
+| `POST /tenants/{tenant}/analytics_engine/sql` | Runs a query of Analytics Engine's SQL (the body, plain text) over the tenant's datasets. Answers `FORMAT JSON` (default), `JSONEachRow` or `TabSeparated`; errors as plain text. |  |
+
 ## apis
 
 | Endpoint | Purpose | Body |
