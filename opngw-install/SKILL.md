@@ -106,7 +106,8 @@ keys and the host firewall but neither pulls, builds nor starts (images loaded o
 the opngw repository's `e2e-devhost.sh`, the end-to-end check of bindings and scale to zero on a
 disposable Docker host; `E2E_HOST=<ssh host>`, cleans up after itself). The runner pulls only from
 `--allow-registries` (default `localhost:5000,docker.io/library`, comma separated); add e.g.
-`ghcr.io/acme` for prebuilt images. It pins PostgreSQL 16, 17 and 18 by digest
+`ghcr.io/acme` for prebuilt images; `<registry>/postgres` (opngw's PostgreSQL images of the
+release) is always added by docker-compose.yml. It pins PostgreSQL 16, 17 and 18 by digest
 (`[hosting] postgres_images`); a version it cannot pull is not offered. It also pins the
 release's `workerd` image for isolate hosts (`OPNGW_WORKERD_IMAGE` in `.env`, built from the
 agent's repository with `--build`; ADR-0086); without it isolate components do not run.
