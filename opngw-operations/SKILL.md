@@ -182,6 +182,18 @@ leaves the rest, and the same request again continues. Tenants, members, invitat
 with the organization; users and the audit log stay (`organization.delete`, ADR-0164). Read-only
 organizations (unpaid, `402`) are deleted by a platform admin. Deleting is final: ask the person to
 confirm before you cascade.
+- Platform admins delete a tenant or an organization now or on a date (ADR-0164 addendum):
+  `POST /api/v1/platform/deletions` with `tenant_id` or `organization_id`. Use `at` (RFC 3339, at
+  least one hour ahead) and `suspend` (default true) to schedule, or `now: true`, `confirm` (the
+  tenant's name or the org's slug) and `mfa_challenge` to delete at once. Deleting at once
+  (including `DELETE /organizations/{org}` on the platform surface) first answers
+  `428 mfa_confirmation_required`: `diagnostics.step_up.number` must be approved in the opngw app,
+  then send the request again with the challenge id.
+  - `GET …/platform/deletions/preview` tells whether the organization stays without its last
+    tenant. `GET`/`DELETE /platform/deletions[/{id}]` list and cancel (`409 deletion_running`).
+  - Owners are e-mailed when it is scheduled and 24 h before.
+  - A suspended tenant answers `423 scheduled_for_deletion`: its routes and workloads are off, its
+    data is kept. Members read `GET /tenants/{tenant}/deletion` for the date.
 
 ## Usage and billing
 
