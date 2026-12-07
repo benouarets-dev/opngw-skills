@@ -369,6 +369,32 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/security-events` | Security events of a tenant, newest first (kept as the tenant's retention says, ADR-0038). For a tenant pinned to a data region they come from its gateways (ADR-0042). |  |
 | `GET /tenants/{tenant}/security/scripts` | Lists observed client-side scripts and browser CSP violation reports across gateways (M11). |  |
 
+## iceberg
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/iceberg/{bucket}/v1/config` | The catalog's configuration (no prefix, no overrides). |  |
+| `GET /tenants/{tenant}/iceberg/{bucket}/v1/namespaces` | Lists namespaces (top level, or below `parent`). |  |
+| `POST /tenants/{tenant}/iceberg/{bucket}/v1/namespaces` | Creates a namespace. |  |
+| `DELETE /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}` | Removes an empty namespace. |  |
+| `GET /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}` | A namespace with its properties. |  |
+| `HEAD /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}` | Whether a namespace exists. |  |
+| `POST /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/properties` | Updates and removes namespace properties. |  |
+| `POST /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/register` | Registers an existing metadata file as a table. |  |
+| `GET /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/tables` | Lists a namespace's tables. |  |
+| `POST /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/tables` | Creates a table (or stages it: `stage-create`). |  |
+| `DELETE /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/tables/{table}` | Forgets a table; `purgeRequested=true` removes its files. |  |
+| `GET /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/tables/{table}` | Loads a table with the S3 settings for its files. |  |
+| `HEAD /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/tables/{table}` | Whether a table exists. |  |
+| `POST /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/tables/{table}` | Commits requirements and updates to a table. |  |
+| `POST /tenants/{tenant}/iceberg/{bucket}/v1/namespaces/{ns}/tables/{table}/metrics` | Accepts scan and commit reports (ignored). |  |
+| `POST /tenants/{tenant}/iceberg/{bucket}/v1/tables/rename` | Renames or moves a table. |  |
+| `GET /tenants/{tenant}/r2-catalog` | Lists the tenant's catalogs. |  |
+| `GET /tenants/{tenant}/r2-catalog/{bucket}` | A bucket's catalog. |  |
+| `POST /tenants/{tenant}/r2-catalog/{bucket}/disable` | Forgets a bucket's catalog and revokes its storage key; the files stay. |  |
+| `POST /tenants/{tenant}/r2-catalog/{bucket}/enable` | Turns a bucket into an Iceberg warehouse: a catalog row and a storage key for its clients. |  |
+| `POST /tenants/{tenant}/r2-sql/query/{bucket}` | Runs a statement over the bucket's catalog (ADR-0159 §6): `{ "query", "warehouse" }` answers `{ request_id, schema, rows, metrics }` in Cloudflare's envelope. |  |
+
 ## logs
 
 | Endpoint | Purpose | Body |

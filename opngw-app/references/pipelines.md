@@ -67,7 +67,7 @@ Wrangler-shaped API (Cloudflare's envelope `{result, success, errors, messages}`
   1,000 staged requests per file. At least once.
 - A sink `schema` checks each output row (rows that do not fit are dropped); without one, columns
   that are stream columns keep their type, computed ones take their first value's type.
-- `type: r2_data_catalog` comes with the Iceberg catalog (ADR-0159 §5).
+- `type: r2_data_catalog` appends to an Iceberg table of the bucket's catalog (below).
 
 ## Pipeline SQL
 
@@ -75,3 +75,42 @@ Runs on SQLite per batch over a table named after the stream (timestamps are int
 unit, `json`/`list`/`struct` JSON text, `binary` blobs, booleans 0/1). One read-only statement;
 30 s; ≤ 5,000,000 output rows. DataFusion-only syntax of Cloudflare's pipelines is not translated.
 A pipeline whose rolls fail 3 times in a row shows `status: "failed"` and `failure_reason`.
+
+## Iceberg catalog (R2 Data Catalog, ADR-0159 §5)
+
+- Enable per bucket: `POST /api/v1/tenants/{tenant}/r2-catalog/{bucket}/enable` (also
+  `basin-catalog`, and `/client/v4/accounts/{tenant}/…` for Wrangler);
+  `GET …/r2-catalog[/{bucket}]`, `POST …/disable` (forgets tables, keeps files). Result
+  `{id, name: "<tenant hex>_<bucket>", bucket, status, catalog_uri}`; enabling creates a
+  storage key limited to the bucket (write).
+- REST catalog at `catalog_uri` = `/api/v1/tenants/{tenant}/iceberg/{bucket}/…` (spec paths
+  below `/v1/`): config, namespaces (levels joined with `%1F` in paths), tables (create, load,
+  exists, commit, register, rename, drop `?purgeRequested=true`), metrics `204`. Bearer token:
+  `config:read`
+  reads, `config:write` changes. Errors `{"error":{"message","type","code"}}`
+  (`NoSuchTableException`, `CommitFailedException` 409, …).
+- Load/create answers `config` with `s3.endpoint`, `s3.region=auto`, `s3.path-style-access`,
+  `s3.access-key-id`/`s3.secret-access-key` (the catalog's key).
+- Files under `__r2_data_catalog/<warehouse id>/<table uuid>/{data,metadata}/`; metadata v2 JSON;
+  manifests Avro null codec (deflate read; snappy from others refused).
+- Sink `type: r2_data_catalog`, `config: { bucket, namespace (default "default", dots = levels),
+  table_name, rolling_policy }`; bucket's catalog must be enabled. First roll creates namespace
+  and table from the output columns (unpartitioned, uint → long, timestamps → timestamptz µs);
+  existing tables must be unpartitioned, columns matched by name, misfit rows dropped. One snappy
+  Parquet file + one append snapshot per batch; summary `opngw.pipeline-batch` makes repeats
+  idempotent.
+
+## R2 SQL (ADR-0159 §6)
+
+- `POST /api/v1/tenants/{tenant}/r2-sql/query/{bucket}` (also R2 SQL's own
+  `/api/v1/accounts/{tenant}/…` and `/client/v4/accounts/{tenant}/…`; `basin-sql` too), body
+  `{ "warehouse", "query" }` (`warehouse` optional, must match), token `config:read`. Answer in
+  Cloudflare's envelope:
+  `result: { request_id, schema: [{name, type}], rows: [{…}], metrics: { r2_requests_count,
+  files_scanned, bytes_scanned } }`.
+- `SHOW DATABASES|NAMESPACES|SCHEMAS`, `SHOW TABLES [IN ns]`, `DESCRIBE ns.table` from the
+  catalog; `SELECT`/`WITH` loads every `ns.table` after FROM/JOIN/FROM-list commas (one-level,
+  SQL-identifier namespaces) from the current snapshot's Parquet files into SQLite (attached
+  schema per namespace) and runs read-only with the batch guards.
+- Limits: 500 rows without a top-level `LIMIT`, ≤ 10,000; ≤ 1 GiB / 10M rows read (`413`);
+  30 s; delete files `422`; DataFusion-only syntax → `400`. Timestamps RFC 3339, decimals text.
