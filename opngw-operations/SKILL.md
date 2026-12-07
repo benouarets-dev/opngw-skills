@@ -140,6 +140,9 @@ export function verify(secret, header, rawBody) {
   `--advertise-url`). A silent primary is replaced after `failover_after_secs`, a silent replica
   after `replace_after_secs`; a node that comes back repairs on its own. Writes answering
   `503 ServiceUnavailable` did not reach a majority of replicas.
+- Each replica also shows `stored_bytes` (bytes on that node; copies inside a bucket share
+  content-addressed chunks, ADR-0161), `scrub_repaired` (damaged or missing chunks fetched again
+  from another replica) and `scrub_failed` (chunks no replica could supply: investigate the disk).
 
 ## Move a tenant
 
