@@ -27,6 +27,7 @@ filled in; it also links `docker-credential-opngw` (for `opngw registry setup`):
 curl -fsSL https://<console>/cli/install | sh   # macOS, Linux; checks the SHA-256
 opngw --version
 opngw login                                     # the console the script stored
+opngw app connect                               # QR code: connect the opngw app (--authenticator)
 ```
 
 Without an installation at hand:
