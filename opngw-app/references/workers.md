@@ -112,7 +112,8 @@ otherwise deploy the translation without writing a file. A deployment the contro
 opngw translate --host web.example.com       # mapping + opngw.yaml it deploys with + diagnostics; writes nothing
 opngw translate --write                      # keep it as ./opngw.yaml (then it wins over wrangler.*)
 opngw translate --all                        # monorepo: every directory with a Wrangler file
-opngw translate --all --write [--force]      # each directory's opngw.yaml (only if all translate)
+opngw translate --all --write                # each directory's opngw.yaml (only if all translate)
+opngw translate --all --write --force        # also replacing existing opngw.yaml files
 ```
 
 The dry run answers `mapping` (ADR-0122 addendum 2026-12-07): per Wrangler key path (`wrangler`,
