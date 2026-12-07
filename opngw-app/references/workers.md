@@ -84,6 +84,18 @@ the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can c
   `vpc_services`, `unsafe`. Python Workers:
   `python_worker`.
 
+## Runtime compatibility (ADR-0166)
+
+Separate from the configuration check: the build reads the bundle's external imports from
+esbuild's metafile and refuses `cloudflare:` modules workerd or opngw cannot run
+(`unsupported_runtime_module`, e.g. `cloudflare:ai` until M30), `node:` modules without
+`compatibility_flags = ["nodejs_compat"]` (`node_module_without_compat`) and `node:` modules
+workerd lacks (`unsupported_node_module`); report in the image at `/opngw/runtime.json`. A new
+deployment and the translation check the installation: `binding_unavailable` names what is missing
+(storage node for R2, database node for D1, `[hosting.bindings]` for KV/Queues, `control` for
+Workflows/Images/Stream/Media/Realtime, `[email]` for `send_email`) and the deployment answers
+`422 runtime_incompatible` with `diagnostics`; running deployments are never stopped by it.
+
 ## cf CLI projects
 
 A `cloudflare.config.ts`-only project (new vinext) is evaluated by its own Vite build: the dry
@@ -106,7 +118,7 @@ needs no manifest: `opngw link` and `opngw deploy` send the Wrangler file (with 
 `.dev.vars.example`) to the dry run `POST …/applications/translate`, print the diagnostics grouped
 by level with key path and docs link, stop on any error (exit 1, nothing stored or deployed) and
 otherwise deploy the translation without writing a file. A deployment the control plane refuses
-(`422 wrangler_unsupported`) is printed the same way.
+(`422 wrangler_unsupported`, `422 runtime_incompatible`) is printed the same way.
 
 ```sh
 opngw translate --host web.example.com       # mapping + opngw.yaml it deploys with + diagnostics; writes nothing
