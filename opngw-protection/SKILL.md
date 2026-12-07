@@ -77,7 +77,8 @@ tenant. Language: [references/expressions.md](references/expressions.md).
 
 Paths are compared without the version segment, so a rule holds for every version of an API;
 `api.version` limits it to one. A rule that reads `auth.*` runs after authentication. `challenge` is for pages people open in a
-browser; API clients get `403` `challenge_required`.
+browser; API clients get `403` `challenge_required`. To protect a single form instead of a route, use a Turnstile widget
+(opngw-app, its Turnstile reference): the same proof of work, verified by your server.
 
 ## Managed WAF
 

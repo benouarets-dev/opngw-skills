@@ -507,6 +507,17 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/stream/{uid}` | Changes a video (`meta`, `creator`, `allowedOrigins`, `requireSignedURLs`, `thumbnailTimestampPct`, `scheduledDeletion`, `maxDurationSeconds`, `uploadExpiry`). |  |
 | `POST /tenants/{tenant}/stream/{uid}/token` | A signed token for a video (`id` + `pem` of a key, or the tenant's managed key; `exp` at most 24 hours ahead, default 1 hour; `nbf`, `downloadable`, `accessRules`). |  |
 
+## turnstile
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/challenges/widgets` | The tenant's Turnstile widgets in Cloudflare's envelope, without their secrets. |  |
+| `POST /tenants/{tenant}/challenges/widgets` | Creates a widget; the answer carries its secret. |  |
+| `DELETE /tenants/{tenant}/challenges/widgets/{sitekey}` | Deletes a widget; its tokens stop verifying. |  |
+| `GET /tenants/{tenant}/challenges/widgets/{sitekey}` | A widget with its secret. |  |
+| `PUT /tenants/{tenant}/challenges/widgets/{sitekey}` | Changes a widget's name, domains, mode, difficulty and Cloudflare's other fields. |  |
+| `POST /tenants/{tenant}/challenges/widgets/{sitekey}/rotate_secret` | Gives a widget a new secret. The old one keeps verifying for two hours unless `invalidate_immediately` is set. |  |
+
 ## user directories
 
 | Endpoint | Purpose | Body |
