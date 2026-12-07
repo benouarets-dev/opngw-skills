@@ -92,7 +92,10 @@ work without it (`[hosting.public_buckets] upstream = ["storage:9000"]`). The
 `STREAM_HOST`): `host`, `listen = "0.0.0.0:8448"` with `upstream = ["control:8448"]` (the
 management API is loopback-only, so the Stream host has its own listener), `transcoder_image =
 <registry>/opngw-transcoder:<tag>` and, with a private ACME root, `job_ca` (passed to the
-transcoders as `OPNGW_JOB_CA`); the host needs DNS to the gateway. The
+transcoders as `OPNGW_JOB_CA`); the host needs DNS to the gateway.
+`--apple-app-ids <team id>.<bundle id>[,…]` (kept in `.env` as `APPLE_APP_IDS`) is passed to the
+tenant console as `OPNGW_APPLE_APP_IDS`: it serves `/.well-known/apple-app-site-association` for the
+opngw iOS app (Universal Links); without it that path answers 404. The
 control plane serves the organizations' image registry on `registry.<domain>` (`--registry-domain`;
 `[registry]`, forwards to the internal registry; docs/guides/registry.md).
 
