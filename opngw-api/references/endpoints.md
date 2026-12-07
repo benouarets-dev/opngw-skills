@@ -270,7 +270,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `PATCH /tenants/{tenant}/postgres/{instance}/editor/indexes/{schema}/{name}` | Renames an index. | `IndexChange` |
 | `POST /tenants/{tenant}/postgres/{instance}/editor/policies` | Creates a row level security policy. | `PolicyInput` |
 | `DELETE /tenants/{tenant}/postgres/{instance}/editor/policies/{schema}/{table}/{name}` | Drops a policy. |  |
-| `PATCH /tenants/{tenant}/postgres/{instance}/editor/policies/{schema}/{table}/{name}` | Changes a policy: its roles, `using`, `with_check` and name. | `PolicyChange` |
+| `PATCH /tenants/{tenant}/postgres/{instance}/editor/policies/{schema}/{table}/{name}` | Changes a policy: its roles, `using`, `with_check` and name. `using` and `with_check` are absent (unchanged), `null` (removed) or an expression (set); a removal reads the policy from the catalog and answers `DROP POLICY` and `CREATE POLICY` (one transaction), since `ALTER POLICY` cannot remove an expression. | `PolicyChange` |
 | `POST /tenants/{tenant}/postgres/{instance}/editor/query` | Runs one statement on a PostgreSQL instance: in `BEGIN READ ONLY` and rolled back unless `write` (refused with `403 read_only` when it would write, as on SQLite); as the application role unless `role: owner` (never the superuser). | `QueryInput` |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/schema` | The structure of a PostgreSQL schema (`public` by default): tables and views with columns, indexes, foreign keys, row level security and policies, read from the catalog in one read-only statement as the owner role; with the instance's roles for policies. |  |
 | `GET /tenants/{tenant}/postgres/{instance}/editor/schemas` | The schemas of a PostgreSQL instance (system schemas left out). |  |
@@ -1000,8 +1000,8 @@ Fields marked * are required.
 - `dry_run`
 - `name`
 - `roles`
-- `using`
-- `with_check`
+- `using`: Absent: unchanged; `null`: removed; an expression: the new `USING`.
+- `with_check`: Absent: unchanged; `null`: removed; an expression: the new `WITH CHECK`.
 
 ## PolicyInput
 
