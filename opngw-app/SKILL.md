@@ -179,7 +179,12 @@ Presets (ADR-0101): `preset: nextjs|astro|vinext|angular|static|go|fastapi|hono|
 without a Dockerfile (generated: Node 22 with the lock file's package manager and the `build`
 script; static via BusyBox httpd from `dist`/`build`/`out`/`public`; Go distroless; FastAPI
 `uvicorn main:app`); `build.command` and `start` override the steps, `build.dockerfile` or
-`image` replace the preset. Needs a runner from agent 0.1.6. Without `opngw.yaml`,
+`image` replace the preset. Needs a runner from agent 0.1.6. To push a built image to an
+external registry (ADR-0167), add the login to the tenant once (`POST
+/api/v1/tenants/{tenant}/container-registries` `{"name", "host", "username", "password"}`; the
+password is write-only: `PUT` replaces host, username and password, `DELETE` removes; audited as
+`registry.create|update|delete`) and set `build.registry: <name>` with `build.repository:
+acme/shop-api`; runners pull it by digest with the same login. Without `opngw.yaml`,
 `POST …/applications/detect` `{"repository", "branch", "path", "installation_id"}` suggests a
 preset and returns a starter manifest (for a Workers project: preset `wrangler`, kind `isolate`,
 the translation, `framework` and `diagnostics`).

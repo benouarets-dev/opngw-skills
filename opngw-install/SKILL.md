@@ -225,6 +225,16 @@ opngw-agent run --endpoint https://control.example.com:8444 --ca /etc/opngw/sync
 `--publish-address` must be a private address (never `0.0.0.0`); without `--allow-registry` every
 image is refused. Builds need `--buildkit-addr`; private registries `--registry-auth`.
 
+Builder nodes (M18, ADR-0167) take image builds off the runners: a setup key of the role
+**Builder**, then on the builder host `./install.sh --role builder --join https://control.example.com:8444
+--join-ca sync-ca.pem --setup-key-file <file> [--node-name builder-1] [--registry-auth <file>]
+[--registry-ca <file>]` (rootless BuildKit plus `opngw-agent build` as compose project
+`opngw-builder`). A builder receives build jobs only (no workloads, secrets, configuration or node
+certificate). Builds go to the online builder with the fewest builds, else to the deployment's
+runner; a builder silent for two minutes loses its unfinished builds; each build stops after 55
+minutes. The login of an external registry lives on tmpfs for one build only
+(`--build-secrets-dir`) and is never in arguments or logs.
+
 Storage nodes for object storage (M19) join with a setup key of the role **Storage** and run
 `opngw-agent storage` (guide: docs/guides/storage.md); the S3 API listens on a private address:
 

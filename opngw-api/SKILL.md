@@ -25,6 +25,9 @@ variables, deployments), buckets and access keys, databases and their tokens, re
 - Tenant export and import (`opngw-operations`) act for a signed-in organization owner or admin
   and need the console session; tokens are refused.
 - Secrets (keys, EAB keys, webhook secrets) are in the response once.
+- Write-only secrets are never returned at all: application secret values and the passwords of
+  external container registries (`/tenants/{tenant}/container-registries`, ADR-0167) are set,
+  replaced or deleted only.
 - Changes land in the draft; `POST …/deployments` puts them live. API keys and directories are
   live at once.
 
