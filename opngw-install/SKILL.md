@@ -385,8 +385,13 @@ upstream = ["control:5080"]
 max_body_bytes = 10737418240
 timeout_ms = 300000
 
-[push]                           # mobile app notifications via the Expo push service (default on)
-enabled = true
+[push]                           # content-free app notifications (ADR-0163)
+provider = "relay"               # relay (default, https://apn.opngw.com) | apns | none
+# [push.apns]                    # direct APNs: install.sh --push-provider apns --apns-key-file …
+# key_file = "/var/lib/opngw/apns/AuthKey.p8"   # path only; never read, copy or log the key
+# key_id = "ABCDE12345"
+# team_id = "FGHIJ67890"
+# topics = ["com.opngw.app", "com.opngw.authenticator"]
 
 [updates]                        # updates from the platform console through the updater container
 dir = "/var/lib/opngw/updates"   # volume shared with the updater (install.sh writes it)
@@ -417,8 +422,9 @@ trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified wit
 
 - `public_origin` must be the address people type: passkeys and the CSRF check depend on it.
 - The mobile app signs in through the tenant console (`/app/authorize`, PKCE) and reaches the
-  management API through the console's address; set `[push] enabled = false` to send no
-  notifications (docs/guides/mobile-app.md).
+  management API through the console's address. The apps read `/.well-known/opngw-configuration`
+  and connect by QR code (Settings → Sign-in & security → Mobile apps, or `opngw app connect`).
+  `[push] provider = "none"` sends no pushes; the apps still fetch their notifications.
 - The management API is served in plain HTTP on loopback only; any other address needs `tls`.
 - Probes: `/healthz`, `/readyz` and `/metrics` on the gateway's admin address. Keep it internal.
 - Control plane database (ADR-0150): `[database] url` is SQLite (default, exactly one
