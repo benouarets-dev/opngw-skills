@@ -109,6 +109,23 @@ otherwise deploy the translation without writing a file. A deployment the contro
 (`422 wrangler_unsupported`) is printed the same way.
 
 ```sh
-opngw translate --host web.example.com       # opngw.yaml it deploys with + diagnostics; writes nothing
+opngw translate --host web.example.com       # mapping + opngw.yaml it deploys with + diagnostics; writes nothing
 opngw translate --write                      # keep it as ./opngw.yaml (then it wins over wrangler.*)
+opngw translate --all                        # monorepo: every directory with a Wrangler file
+opngw translate --all --write [--force]      # each directory's opngw.yaml (only if all translate)
 ```
+
+The dry run answers `mapping` (ADR-0122 addendum 2026-12-07): per Wrangler key path (`wrangler`,
+e.g. `d1_databases[0]`, `vars.API_URL`, `env.staging`) the `opngw.yaml` path it became (`opngw`,
+e.g. `resources.db`, `components.worker.env.API_URL`, `components.worker.triggers.cron[0]`) or
+`null` with the diagnostic `code` that says why; `note`; `application` for service bindings and
+tail consumers. Every key has a line; only secret names are imported (`.dev.vars` is never read);
+routes never touch DNS. An environment's own `routes`, `triggers`, `name`, build keys or queue
+consumers are warning `env_key_ignored` (opngw environments vary by branch, variables and bindings
+only).
+
+Monorepos: each directory with a Wrangler file is its own application, connected with its `path`
+(relative to the repository root). `--all` honours `.gitignore` and skips `node_modules`,
+`.wrangler`, `dist`, `build` and framework output; two directories with one Worker `name` are an
+error naming both paths; a service binding to a sibling's Worker is shown with the sibling's
+path, any other must exist in the tenant (deploy the called application first).
