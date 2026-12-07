@@ -112,5 +112,5 @@ A pipeline whose rolls fail 3 times in a row shows `status: "failed"` and `failu
   catalog; `SELECT`/`WITH` loads every `ns.table` after FROM/JOIN/FROM-list commas (one-level,
   SQL-identifier namespaces) from the current snapshot's Parquet files into SQLite (attached
   schema per namespace) and runs read-only with the batch guards.
-- Limits: 500 rows without a top-level `LIMIT`, ≤ 10,000; ≤ 1 GiB / 10M rows read (`413`);
+- Limits: 500 rows without a top-level `LIMIT`, ≤ 10,000; ≤ 256 MiB / 2M rows read (`413`);
   30 s; delete files `422`; DataFusion-only syntax → `400`. Timestamps RFC 3339, decimals text.
