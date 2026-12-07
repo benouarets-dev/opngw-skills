@@ -430,7 +430,10 @@ trusted_suffixes = ["lab.example.com"]  # domains at/below count as verified wit
   and connect by QR code (Settings → Sign-in & security → Mobile apps, or `opngw app connect`).
   `[push] provider = "none"` sends no pushes; the apps still fetch their notifications. Accounts
   with a connected app approve console sign-ins by number matching; recovery codes bypass it
-  (audited `mfa.bypass`). `[mfa] required_for_admins = false` for labs.
+  (audited `mfa.bypass`). `[mfa] required_for_admins = false` for labs
+  (`install.sh --mfa-required-for-admins false`, kept on `--update`). A lost phone without
+  recovery codes: another platform admin removes it on the Privacy page, or on the host
+  `docker compose exec control opngw-control mfa reset <email>` (audited `mfa.reset`).
 - The management API is served in plain HTTP on loopback only; any other address needs `tls`.
 - Probes: `/healthz`, `/readyz` and `/metrics` on the gateway's admin address. Keep it internal.
 - Control plane database (ADR-0150): `[database] url` is SQLite (default, exactly one
