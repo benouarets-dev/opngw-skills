@@ -52,7 +52,7 @@ Binding results are not cached: set `Cache-Control` yourself.
 
 ## Not like Cloudflare
 
-HEIC input → 9520 (AVIF input works); WebP output is lossless (warning when a quality was asked); animations
+HEIC input → 9520 (AVIF input works); WebP output is lossy below `quality=100`; animations
 keep their first frame once changed; metadata is always stripped; `segment`, `zoom`, `upscale`,
 URL `draw` → 9401; `text()` → 9432; `gravity=face` = centre. Limits: 100 MB, 100 megapixels,
 12,000 px per side, 30 s.
