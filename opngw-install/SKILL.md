@@ -225,6 +225,15 @@ opngw-agent run --endpoint https://control.example.com:8444 --ca /etc/opngw/sync
 `--publish-address` must be a private address (never `0.0.0.0`); without `--allow-registry` every
 image is refused. Builds need `--buildkit-addr`; private registries `--registry-auth`.
 
+gVisor (ADR-0169): `./install.sh --sandbox gvisor` installs the gVisor release pinned in
+`install.sh` (SHA-256 checked) as the Docker Engine runtime `runsc`. The runner (`OPNGW_SANDBOX=gvisor`)
+probes it at start and every 6 h by running its own image under `runsc`, and it is verified only
+while the probe passes. Components with `isolation: sandboxed` go only to verified runners and
+never run on `runc`. `--sandbox-policy available|required|preferred` sets `[hosting] sandbox`;
+both settings are kept. Without a verified runner the deployment answers `sandbox_unavailable` (422
+`runtime_incompatible`) or `no_sandboxed_runner` (409). Isolate components cannot be sandboxed
+(`sandbox_unsupported`). Maintainers pin a new release with `scripts/gvisor-bump.sh <release>`.
+
 Storage nodes for object storage (M19) join with a setup key of the role **Storage** and run
 `opngw-agent storage` (guide: docs/guides/storage.md); the S3 API listens on a private address:
 

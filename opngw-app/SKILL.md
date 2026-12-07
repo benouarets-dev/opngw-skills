@@ -257,6 +257,11 @@ environment's components stop and wake together; databases and bindings never sl
 written inside a container outside volumes survives a sleep. State and cold starts per
 environment: `GET /api/v1/tenants/{tenant}/applications/{id}/scale`.
 
+`isolation: sandboxed` on a container component runs it (services, release steps, class host)
+under gVisor on a runner that verified it (ADR-0169). The default is `standard`. If no runner is
+verified, the deploy fails with `sandbox_unavailable`, unless the policy is `preferred`. Isolate
+components cannot ask for it (`sandbox_unsupported`).
+
 Route options and OpenAPI (ADR-0082): a route takes `timeout` (1s–300s), `retries` (1–5, requests
 without a body), `max_body` (1Ki–1Gi), `websocket: true` and `cors: { origins, credentials, … }`.
 An `api` component names its contract with `openapi: ./openapi.yaml` (relative to its build
