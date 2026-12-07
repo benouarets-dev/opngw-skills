@@ -58,11 +58,11 @@ Wrangler-shaped API (Cloudflare's envelope `{result, success, errors, messages}`
 - `config.bucket` must be a bucket of the tenant; `credentials`, `token`, `account_id` are
   accepted and dropped (the control plane writes with the tenant's console key).
 - Formats: `json` (`compression` `uncompressed`/`gzip`, `timestamp_format`
-  `rfc3339`/`unix_millis`, `decimal_encoding`) or `parquet` (`uncompressed`, `snappy`, `gzip`,
-  `lz4`; **`zstd` is written as snappy**, the file names its codec; `row_group_bytes`). Default:
-  Parquet snappy. Sink responses report the written codec (`format.compression: "snappy"` for a
-  configured `zstd`, and always for `r2_data_catalog`) plus `warnings: ["zstd not supported,
-  written as snappy"]`.
+  `rfc3339`/`unix_millis`, `decimal_encoding`) or `parquet` (`zstd` default, `uncompressed`,
+  `snappy`, `gzip`, `lz4`; `row_group_bytes`). Default: Parquet zstd. R2 SQL reads zstd Parquet,
+  also from other writers (PyIceberg, Spark). `r2_data_catalog` sinks always write Parquet with
+  the configured codec; a `json` format there answers `warnings: ["json not supported for
+  catalog sinks, written as parquet"]`.
 - Files: `<path>/<time_pattern>/<prefix><ms>-<id><suffix>.parquet|json|json.gz`; `%Y %m %d %H %M
   %S` in UTC of the batch's first record. A roll happens when the oldest staged record is
   `interval_seconds` old (default 300) or the staged bytes reach `file_size_bytes`; ≤ 64 MiB or
@@ -102,8 +102,8 @@ A pipeline whose rolls fail 3 times in a row shows `status: "failed"` and `failu
 - Sink `type: r2_data_catalog`, `config: { bucket, namespace (default "default", dots = levels),
   table_name, rolling_policy }`; bucket's catalog must be enabled. First roll creates namespace
   and table from the output columns (unpartitioned, uint → long, timestamps → timestamptz µs);
-  existing tables must be unpartitioned, columns matched by name, misfit rows dropped. One snappy
-  Parquet file + one append snapshot per batch; summary `opngw.pipeline-batch` makes repeats
+  existing tables must be unpartitioned, columns matched by name, misfit rows dropped. One Parquet
+  file (sink's codec, default zstd) + one append snapshot per batch; summary `opngw.pipeline-batch` makes repeats
   idempotent.
 
 ## R2 SQL (ADR-0159 §6)
