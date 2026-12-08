@@ -2,7 +2,7 @@
 
 A change stream's events pushed over WebSockets to browsers, apps and services, Supabase Realtime
 "Postgres Changes" compatible, every event checked per subscriber before it is sent. Builds on
-the change stream ([database-changes.md](database-changes.md)).
+the change stream ([database-changes.md](references/database-changes.md)).
 
 ## Manifest
 
@@ -38,7 +38,7 @@ resources:
 
 - PostgreSQL INSERT/UPDATE: the row is read in the instance as the application role with the
   subscriber's claims (`request.jwt.claims`, so `auth.uid()`/`auth.role()`/`auth.has_scope()`
-  apply, see [rls-claims.md](rls-claims.md)); not returned = not sent. The subscriber gets the row
+  apply, see [rls-claims.md](references/rls-claims.md)); not returned = not sent. The subscriber gets the row
   as read now, never the logged payload (coalesced: a fast-changing row may skip versions).
   Only selectable columns; on RLS tables `old_record` = primary key only.
 - Tables without RLS: grants decide, every subscriber sees every row. Enable RLS on private

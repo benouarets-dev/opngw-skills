@@ -7,7 +7,7 @@ starting with `opngw_`/`sqlite_`/`_cf_`, SQLite virtual and shadow tables, Postg
 schemas and `opngw_*` schemas.
 
 Pushed to browsers over WebSockets with RLS per subscriber (`changes.realtime`, ADR-0170):
-[realtime-changes.md](realtime-changes.md).
+[references/realtime-changes.md](references/realtime-changes.md).
 
 ## Event
 
