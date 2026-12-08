@@ -138,8 +138,10 @@ the host runs); a restore moves replaced namespaces to `.opngw-replaced.<namespa
 `.opngw-stale-*` directories (owned by 65534, from agents before 0.1.6) are old replaced data the
 runner cannot delete: remove them as root when no longer needed.
 
-Mail (ADR-0157): `--mail-hostname mx1.example.com` writes `[smtp]` into `gateway.toml` (listener
-on 2525, Docker publishes host port 25 via `SMTP_BIND`) and `[email]` + `[email.routing] mx` into
+Mail (ADR-0157) is always on since 0.2.1, for new installations and updates: the mail hostname is
+`mail.<domain>` unless `--mail-hostname mx1.example.com` names another (kept in `.env`); it writes
+`[smtp]` into `gateway.toml` (listener on 2525, Docker publishes host port 25 via `SMTP_BIND`, or
+`127.0.0.1:2525` with a warning when another program holds port 25) and `[email]` + `[email.routing] mx` into
 `control.toml`; `--email-relay host:port` (`--email-relay-tls starttls|tls|none`) sends through a
 relay instead of direct delivery; `--email-spf` sets the return-path SPF mechanisms (default
 `a:<mail hostname>`); `--smtp-bind` overrides the host bind. `[smtp] dnsbl = [...]` adds DNS
