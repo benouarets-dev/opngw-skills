@@ -533,6 +533,12 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/stream/{uid}` | Changes a video (`meta`, `creator`, `allowedOrigins`, `requireSignedURLs`, `thumbnailTimestampPct`, `scheduledDeletion`, `maxDurationSeconds`, `uploadExpiry`). |  |
 | `POST /tenants/{tenant}/stream/{uid}/token` | A signed token for a video (`id` + `pem` of a key, or the tenant's managed key; `exp` at most 24 hours ahead, default 1 hour; `nbf`, `downloadable`, `accessRules`). |  |
 
+## tenants
+
+| Endpoint | Purpose | Body |
+|---|---|---|
+| `GET /tenants/{tenant}/deletion` | The deletion that covers a tenant, for its members (the countdown in the console). |  |
+
 ## turnstile
 
 | Endpoint | Purpose | Body |
