@@ -194,6 +194,15 @@ confirm before you cascade.
   - Owners are e-mailed when it is scheduled and 24 h before.
   - A suspended tenant answers `423 scheduled_for_deletion`: its routes and workloads are off, its
     data is kept. Members read `GET /tenants/{tenant}/deletion` for the date.
+  - A denied app confirmation answers `403 mfa_denied`, an expired one `410 mfa_expired`; while
+    it is pending, the same request returns the same challenge.
+  - From the command line (ADR-0089 addendum): `opngw login --platform --server <platform
+    console>`; the admin types the code on the platform console's `/device` page and approves in
+    the app. Then `opngw platform tenant delete <org>/<tenant> --at +2d` (or RFC 3339,
+    `--no-suspend`), `--cancel`, or `--now` (waits for the app; in scripts
+    `--confirm-name <tenant name> --yes`), and `opngw platform deletions`. The platform login
+    (`opngw_pt_`) ends after an hour without use, eight hours at most, or with the admin role;
+    management tokens and `OPNGW_TOKEN` have no platform access.
 
 ## Usage and billing
 
