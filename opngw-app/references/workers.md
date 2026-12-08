@@ -18,6 +18,12 @@ request, runs `OPNGW_WORKFLOW_CLASS` (a `WorkflowEntrypoint`) for workflow compo
 the names in `OPNGW_JSON_VARS` as JSON values. Any resource isolates reach can carry
 `binding: DB`: its name in `env` (a JavaScript identifier, unique; default the resource name).
 
+An isolate runs with 128Mi. A Workers project raises it in opngw's own section of the Wrangler
+file, `"opngw": { "memory": "256Mi" }` (TOML `[opngw] memory = "256Mi"`): it becomes
+`resources.memory` of the worker and its workflows, 16Mi–512Mi as in a manifest (below 128Mi it is
+raised). Not in `limits` (Cloudflare's) and not per `env.<name>`; Wrangler only warns about the
+section, so the file still deploys to Cloudflare.
+
 ## Runtime APIs
 
 - D1 `withSession`, KV bulk `get`, R2 multipart uploads, the Cache API (`caches.default`,
