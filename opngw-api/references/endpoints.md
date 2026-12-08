@@ -111,7 +111,13 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/messages` | Sends a message to a queue. | `MessageInput` |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/purge` | Deletes every message of a queue. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/redrive` | Moves messages from a queue's dead-letter queue back to the queue, visible at once with their attempts reset; messages in flight stay. | `RedriveInput` |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes` | The environment's realtime public key (created on first read), its token version and the limits of realtime changes (ADR-0170 §7). |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/apply` | Applies realtime changes at once (ADR-0170 §6): restarts the database instances whose stream enables `changes.realtime` in the environment's live deployment briefly with the realtime role, instead of at the next deployment. It deploys the live deployment again (its manifest and images, previews included), so changes of `opngw.yaml` that are not deployed stay so and only instances whose shape differs restart. Nothing restarts when every such instance runs with realtime already. A live deployment without realtime is `409 realtime_not_enabled` (deploy first); a runner without the capability `query-claims` refuses it (`409 runner_outdated`). |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/connections` | The open realtime connections of an environment on this control plane, oldest first, a page at a time. |  |
+| `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/connections/{connection}` | Closes an open realtime connection of the environment (`system kicked`, then the socket). The client may connect again; revoke its tokens to keep it out. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/key` | Rotates the environment's realtime public key: new connections need the new one, open connections with the old one are closed (at once in this process, at their next check otherwise). Changes tokens stay valid; revoke them separately. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/tokens` | Issues a changes token for the environment (ADR-0170 §1), as the `realtime` binding's `createChangesToken` does for the application's backend: for tools and debugging. The claims are those the subscriber's checks run with. | `ChangesTokenInput` |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/tokens/revoke` | Revokes every changes token of the environment issued so far (raises its token version); connections with one are closed (at once in this process, at their next check otherwise). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Instances of a workflow, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances` | Starts an instance of a workflow (`workflow.api: true`) in an environment's live version. | `InstanceInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/workflows/{workflow}/instances/{instance}` | One instance with its steps. |  |
@@ -723,6 +729,11 @@ Fields marked * are required.
 - `pkcs12_password`: If set, also return the generated key and chain as PKCS#12 with this password.
 - `profile`*: `server` (targets) or `client` (consumers).
 - `validity_days`: Validity in days (default 90, at most 397).
+
+## ChangesTokenInput
+
+- `claims`: The claims (`request.jwt.claims`), e.g. `identityClaims(identity)`; `{}` is `anon`.
+- `ttl`: Lifetime in seconds, 10 to 3600 (default 600).
 
 ## ClientInput
 
