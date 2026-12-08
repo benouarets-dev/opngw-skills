@@ -188,12 +188,8 @@ the translation, `framework` and `diagnostics`).
 translated on every deployment and the code runs unchanged; what each key and binding becomes,
 the runtime APIs and the CLI flow are in [references/workers.md](references/workers.md).
 
-Live (ADR-0102): `GET …/applications/{id}/logs/stream?environment=&component=` is a server-sent
-event stream (`event: line` JSON `{component, replica, stream, time, text}`, last 100 lines
-first, ends after 30 min or with `event: error`); `GET …/deployments/{d}/events` streams the
-deployment view until it is finished; `GET …/applications/{id}/metrics?environment=&from=&step=`
-gives containers per component, cold starts and request metrics (ADR-0158; `opngw app metrics`,
-[references/metrics-and-apis.md](references/metrics-and-apis.md)). `opngw environments` lists them.
+Live logs, deployment events and container and request metrics (ADR-0102, ADR-0158):
+[references/metrics-and-apis.md](references/metrics-and-apis.md). `opngw environments` lists them.
 
 Hosts of an environment (ADR-0137): `environments.<env>.hosts: { example.com: example.lab }` serves
 route hosts and the `domain` of a `kind: oidc` resource equal to or under a key with that suffix

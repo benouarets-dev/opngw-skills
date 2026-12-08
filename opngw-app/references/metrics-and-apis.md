@@ -1,4 +1,12 @@
-# Request metrics and API versions of an application
+# Live logs, request metrics and API versions of an application
+
+## Live logs and deployment events (ADR-0102)
+
+`GET …/applications/{id}/logs/stream?environment=&component=` is a server-sent
+event stream (`event: line` JSON `{component, replica, stream, time, text}`, last 100 lines
+first, ends after 30 min or with `event: error`); `GET …/deployments/{d}/events` streams the
+deployment view until it is finished; `GET …/applications/{id}/metrics?environment=&from=&step=`
+gives containers per component, cold starts and request metrics (ADR-0158; `opngw app metrics`).
 
 ## Request metrics (ADR-0158)
 
