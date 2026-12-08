@@ -117,6 +117,12 @@ release's `workerd` image for isolate hosts (`OPNGW_WORKERD_IMAGE` in `.env`, bu
 agent's repository with `--build`; ADR-0086); without it isolate components do not run.
 `OPNGW_ISOLATE_HOST_IDLE` in `.env` (default `30m`, `0` = at once) is how long a tenant's isolate
 host stays warm after all its isolates went to sleep; meanwhile they wake in milliseconds.
+An isolate host's memory limit is 64 MiB plus the `resources.memory` budgets of its isolates
+(default 128 MiB each). A host that stopped while serving (killed for its memory, or after it
+stopped answering) starts again in place within seconds; the runner's report names an
+out-of-memory kill and logs `isolate_host_oom`. `OPNGW_STATE_VOLUME` (`opngw_runner-data`, the
+volume of the runner's state directory) lets hosts mount their prepared files read-only instead
+of copying them (ADR-0086 addendum 2026-12-08).
 `OPNGW_CLASS_HOST_IDLE` (default `30m`, at least 10 s) is how long a Durable Object class host of a
 container component keeps running while its environment sleeps (it starts again for an event or
 15 s before an alarm; agent 0.1.6, ADR-0121 §2).
