@@ -9,6 +9,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+"$ROOT/scripts/lengths.sh"
 GATEWAY="${OPNGW_GATEWAY:-$ROOT/../opngw/target/debug/opngw-gateway}"
 APP="$ROOT/opngw-app"
 [ -x "$GATEWAY" ] || { echo "missing: $GATEWAY (cargo build -p opngw-gateway in opngw)" >&2; exit 1; }
