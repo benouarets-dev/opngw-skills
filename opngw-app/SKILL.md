@@ -421,6 +421,8 @@ opngw env ls -e production                   # secrets (set/missing only) and va
 printf %s "$VALUE" | opngw env add smtp-password -e production   # or a hidden prompt
 opngw deploy --prod --wait                   # stores a changed opngw.yaml, follows, prints URLs
 opngw logs --follow --since 1h               # container output; --build for the build output
+opngw deployments list                       # ID, environment, status, COMMIT; --page/--per-page
+opngw deployments redeploy <id> [--current]  # rollback (images, opngw.yaml, commit); data stays; --yes
 opngw env pull                               # variables to .env.local; secret values are write-only
 opngw dev                                    # run locally without Docker on :8787, local bindings
 opngw dev --remote                           # the same with a real environment's bindings
