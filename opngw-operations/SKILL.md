@@ -31,7 +31,7 @@ Every answer carries `X-Request-Id`. A gateway answer is
 | 421 | `wrong_region` | Tenant pinned to another data region | DNS, edges |
 | 429 | `rate_limited` | Rate limit or quota | `Retry-After` |
 | 502 | `bad_gateway` | Target closed or sent an invalid answer | Application log |
-| 503 | `no_healthy_target` | All targets unhealthy or their circuit is open | Health check |
+| 503 | `no_healthy_target` | All targets unhealthy or their circuit is open, or an isolate host is starting again (`Retry-After: 2`, at most 60 s) | Health check; retry after the header |
 | 504 | `gateway_timeout` | No response head within `timeout_ms` | Application, `timeout_ms` |
 
 Other codes come from the application. gRPC callers get the matching `grpc-status`.
