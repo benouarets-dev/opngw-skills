@@ -128,7 +128,7 @@ of the built image, routes like an `api`, `resources.memory` 128Mi–512Mi (less
 with the deployment warning `isolate_memory_raised`, rejected from v0.3); no port, start, release,
 health, volumes, preset, or replicas other than 1. SQLite and bucket bindings are D1/R2-like
 objects in `env`; PostgreSQL bindings are not available in isolates yet. Deploying isolates needs
-a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. Check the file offline with `opngw app validate`; every
+a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. Placement checks each runner's memory budget (ADR-0171): a container needs `resources.memory` (1Gi default) per replica, an isolate its budget plus 96 MiB per isolate host (tenant and heap class); a deployment or replica increase that does not fit is `409 no_runner_capacity` (needed, free, runner in the message), a redeploy needing no more only warns `runner_memory` (`over_budget`, `memory_unknown`, `rollout_peak`). Check the file offline with `opngw app validate`; every
 problem comes with line and column. Format and examples: [The application manifest](https://developers.opngw.com/developers/applications/manifest).
 Cron and workflows on demand (ADR-0087): `triggers: { cron: ["*/15 * * * *"] }` (≤ 8, five
 fields, UTC) on a component with an HTTP port or an isolate; the runner sends `POST
