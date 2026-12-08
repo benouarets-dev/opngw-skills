@@ -69,7 +69,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `PUT /tenants/{tenant}/applications/{id}` | Replaces the manifest; the name follows it. | `ManifestInput` |
 | `GET /tenants/{tenant}/applications/{id}/apis` | The developer-portal listing of an application: every `api` component with an `openapi:` document, its version and URLs per environment and its newest versions (ADR-0082 addendum). |  |
 | `GET /tenants/{tenant}/applications/{id}/apis/versions` | Versions of an application's APIs, newest deployment first, a page at a time; one environment's or component's with `environment` and `component`. |  |
-| `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first, optionally of one environment and in one status; `total` counts the matching ones. An unknown status answers 422 `invalid_status`, an environment that is neither in the manifest nor has deployments 422 `unknown_environment`. |  |
+| `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the manifest to an environment: read again from the connected repository at the commit its branch points at now, which the OpenAPI documents and builds read too. | `DeployInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers; an isolate whose host stopped while serving and was started again carries `restart` (`at`, `reason` `memory`, `crashed` or `stalled`, `count`) until a new generation replaces it (ADR-0086 addendum 2026-12-08). |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/dns-sync` | Publishes a deployment's hosts in DNS again (ADR-0168 §3) and answers its DNS status: only the environment's live deployment, and only with a DNS binding (or records left to withdraw). |  |
@@ -112,7 +112,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/purge` | Deletes every message of a queue. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/queues/{name}/redrive` | Moves messages from a queue's dead-letter queue back to the queue, visible at once with their attempts reset; messages in flight stay. | `RedriveInput` |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes` | The environment's realtime public key (created on first read), its token version and the limits of realtime changes (ADR-0170 §7). |  |
-| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/apply` | Applies realtime changes at once (ADR-0170 §6): restarts the database instances whose stream enables `changes.realtime` in the environment's live deployment briefly with the realtime role, instead of at the next deployment. It deploys the live deployment again (its manifest and images, previews included), so changes of `opngw.yaml` that are not deployed stay so and only instances whose shape differs restart. Nothing restarts when every such instance runs with realtime already. A live deployment without realtime is `409 realtime_not_enabled` (deploy first); a runner without the capability `query-claims` refuses it (`409 runner_outdated`). |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/apply` | Applies realtime changes at once (ADR-0170 §6): restarts the database instances whose stream enables `changes.realtime` in the environment's live deployment briefly with the realtime role, instead of at the next deployment. It deploys the live deployment again (its manifest, images and OpenAPI documents, previews included), so changes of `opngw.yaml` or of the repository that are not deployed stay so and only instances whose shape differs restart. Nothing restarts when every such instance runs with realtime already. A live deployment without realtime is `409 realtime_not_enabled` (deploy first); a runner without the capability `query-claims` refuses it (`409 runner_outdated`). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/connections` | The open realtime connections of an environment on this control plane, oldest first, a page at a time. |  |
 | `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/connections/{connection}` | Closes an open realtime connection of the environment (`system kicked`, then the socket). The client may connect again; revoke its tokens to keep it out. |  |
 | `POST /tenants/{tenant}/applications/{id}/environments/{environment}/realtime/changes/key` | Rotates the environment's realtime public key: new connections need the new one, open connections with the old one are closed (at once in this process, at their next check otherwise). Changes tokens stay valid; revoke them separately. |  |
@@ -151,10 +151,6 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/triggers` | Fires of the application's cron triggers, newest first (the 100 newest per trigger are kept). |  |
 | `DELETE /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Removes a variable value (its default applies again). |  |
 | `PUT /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Sets a variable of one environment. | `VariableInput` |
-| `GET /tenants/{tenant}/container-registries` | The tenant's external container registries. |  |
-| `POST /tenants/{tenant}/container-registries` | Adds an external container registry. | `CreateContainerRegistry` |
-| `DELETE /tenants/{tenant}/container-registries/{id}` | Deletes an external container registry; deployments that name it fail to build or pull. |  |
-| `PUT /tenants/{tenant}/container-registries/{id}` | Replaces host, login and password of an external container registry. | `UpdateContainerRegistry` |
 | `GET /tenants/{tenant}/github` | GitHub in a tenant: whether the app exists and the installations the caller can use here. |  |
 | `GET /tenants/{tenant}/github/repositories` | Repositories for the repository picker: those of the organization's installations and of the caller's own, each tagged with its source. |  |
 | `GET /tenants/{tenant}/grants` | The tenant's management grants, newest request first. |  |
@@ -768,13 +764,6 @@ Fields marked * are required.
 - `name`*: Name shown to people.
 - `saml_metadata`: SAML metadata (XML); fills entity id, sign-on URL and certificates.
 
-## CreateContainerRegistry
-
-- `host`*
-- `name`*
-- `password`*: Password or access token; write-only.
-- `username`*
-
 ## CreateZoneInput
 
 - `dnssec`: Enable live `DNSSEC` signing (`ECDSAP256SHA256`, generates CSK and `DS` record).
@@ -1246,6 +1235,10 @@ Fields marked * are required.
 - `name`*: Name, as in tokens: lower-case letters, digits, `-`, `_`.
 - `permissions`: Permissions.
 
+## RotateAcmeKey
+
+- `restart`: Deploy the environment again at once, so its components get the new key; otherwise they get it with the next deployment. The old key stays valid for 24 hours either way.
+
 ## RotateInput
 
 - `overlap_hours`: Hours the old key keeps working (default 24, 0 = revoke immediately).
@@ -1406,12 +1399,6 @@ Fields marked * are required.
 ## TurnKeyUpdate
 
 - `name`*
-
-## UpdateContainerRegistry
-
-- `host`*
-- `password`*: Password or access token; write-only.
-- `username`*
 
 ## UserUpdate
 
