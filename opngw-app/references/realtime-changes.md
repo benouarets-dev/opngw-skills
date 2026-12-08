@@ -118,6 +118,7 @@ client
   `GET …/realtime/changes/connections` (paged); `DELETE …/realtime/changes/connections/{id}`.
   Reads `config:read`, the rest `config:deploy`, audited.
 - CLI: `opngw db changes realtime show|apply|key rotate|tokens create|tokens revoke|connections|kick`;
-  `opngw db changes listen <db> --table todos [--filter list_id=eq.7] [--token …] [--after <cursor>]`.
+  `opngw db changes listen <db> --table todos [--filter list_id=eq.7] [--access-token …|--claims '{…}'|--anon] [--after <cursor>]`
+  (without a token it issues a changes token with empty claims; `OPNGW_REALTIME_TOKEN` also works).
 - Console: Database changes → Realtime (tables, rules, live counts, public key + rotate,
   connections, revoke tokens, Apply).
