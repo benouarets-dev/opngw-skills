@@ -232,7 +232,7 @@ while the probe passes. Components with `isolation: sandboxed` go only to verifi
 never run on `runc`. `--sandbox-policy available|required|preferred` sets `[hosting] sandbox`;
 both settings are kept. Without a verified runner the deployment answers `sandbox_unavailable` (422
 `runtime_incompatible`) or `no_sandboxed_runner` (409). Isolate components cannot be sandboxed
-(`sandbox_unsupported`). Maintainers pin a new release with `scripts/gvisor-bump.sh <release>`.
+(`sandbox_unsupported`). Maintainers pin a new release with `./scripts/gvisor-bump.sh <release>` in the opngw repository.
 
 Storage nodes for object storage (M19) join with a setup key of the role **Storage** and run
 `opngw-agent storage` (guide: docs/guides/storage.md); the S3 API listens on a private address:
