@@ -70,6 +70,25 @@ renewal timer running and reload the server after renewal.
 mTLS proves that a gateway connects. It does not replace verifying the identity header
 (`opngw-identity`).
 
+## Hosted components (opngw.yaml)
+
+Every container component has an identity in `/etc/opngw-identity` (ADR-0162), renewed by the
+runner; nothing to issue by hand.
+
+- `mtls: optional | required` on a component: it serves TLS with that identity through the SDK's
+  server helper (`mtlsServerOptions()` / `MTLSServerConfig()` / `mtls_server_context()` …).
+  Client certificates are accepted from components and the gateways only; `peerCaller` names the
+  caller. Siblings get `"tls": true` and `https://` in `OPNGW_COMPONENTS` and call with the client
+  helper (`mtlsAgent("pay")` / `MTLSHTTPClient("pay")` …). Routes, readiness checks and service
+  bindings keep working: gateways and the runner speak TLS and check the component's name.
+- `acme: true`: for software with its own ACME client (Caddy, Traefik, certbot). Only that
+  component gets `OPNGW_ACME_DIRECTORY`, `OPNGW_ACME_EAB_KID` and the secret
+  `OPNGW_ACME_EAB_HMAC`, a key of its environment (previews have their own). Orders may name only
+  `<component>.<environment>.<application>.internal` of that environment. Rotate with
+  `POST …/applications/{id}/environments/{env}/acme-key/rotate` (`{"restart": true}` to deploy at
+  once; the old key works 24 h more), revoke with `DELETE …/acme-key`. The key is never shown.
+- Both need a container with a port (not isolates, workflows or workers with `replicas: 0`).
+
 ## Check
 
 ```sh

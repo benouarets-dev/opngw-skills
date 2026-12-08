@@ -265,7 +265,8 @@ bindings `OPNGW_IDENTITY_CERT`/`_KEY`/`_CA`. To prove who calls, sign with
 `callerToken("pay")` (isolates: `await isolateCallerToken(env, "pay")`), send
 `Authorization: Opngw-Identity <token>`, and check it in the target with `verifyCaller(token)`;
 `callers: [<app>, <app>/<component>]` decides who passes (default: only siblings, always within
-the same environment). It is checked by the receiving code, not by the network. Listen on the declared port on all interfaces of the container. Without
+the same environment), checked by the receiving code, not the network; mutual TLS
+(`mtls: optional|required`) and ACME keys (`acme: true`): see `opngw-certificates`. Listen on the declared port on all interfaces of the container. Without
 `resources` a container gets 1 GiB of memory and one CPU core. With the host firewall
 (`opngw-install`) an environment reaches its own components, the internet and public addresses,
 not other tenants, the host or private ranges; other applications only through the gateway.
