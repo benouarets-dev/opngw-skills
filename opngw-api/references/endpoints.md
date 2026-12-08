@@ -69,9 +69,11 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/deployments` | Deployments of an application, newest first. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments` | Deploys the manifest to an environment (read again from the connected repository). | `DeployInput` |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}` | One deployment with the state of its containers. |  |
+| `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/dns-sync` | Publishes a deployment's hosts in DNS again (ADR-0168 §3) and answers its DNS status: only the environment's live deployment, and only with a DNS binding (or records left to withdraw). |  |
 | `GET /tenants/{tenant}/applications/{id}/deployments/{deployment}/events` | Follows a deployment as server-sent events: `event: deployment` with the deployment, its containers and its builds (status and the end of each build's output) whenever something changes, and `event: build_output` ([`BuildOutputEvent`]) with the output of running builds as it arrives (from runners that send it), until the deployment is finished (succeeded, failed or superseded) or 30 minutes passed. |  |
 | `POST /tenants/{tenant}/applications/{id}/deployments/{deployment}/redeploy` | Deploys the images of an earlier deployment again (redeploy, rollback) with the current `opngw.yaml`: read again from the connected repository, else the stored one (ADR-0054). |  |
 | `GET /tenants/{tenant}/applications/{id}/environments` | The application's environments: those of the manifest and one per open pull request, with their addresses, newest deployment and the runner that holds their Durable Objects. |  |
+| `PATCH /tenants/{tenant}/applications/{id}/environments/{environment}` | Changes an environment's settings: its deployment DNS binding (ADR-0168 §3). Setting one publishes the live deployment's hosts, removing one withdraws the records opngw wrote for it; both run in the background and show in the deployment's DNS status. | `EnvironmentPatch` |
 | `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/bindings/v1/{rest}` | Relays one call of the bindings RPC (`/v1/{rest}` with its query) to the environment's bindings proxy; needs the deploy permission, audited `application.binding_call`. |  |
 | `GET /tenants/{tenant}/applications/{id}/environments/{environment}/bindings/v1/{rest}` | Relays one call of the bindings RPC (`/v1/{rest}` with its query) to the environment's bindings proxy; needs the deploy permission, audited `application.binding_call`. |  |
 | `HEAD /tenants/{tenant}/applications/{id}/environments/{environment}/bindings/v1/{rest}` | Relays one call of the bindings RPC (`/v1/{rest}` with its query) to the environment's bindings proxy; needs the deploy permission, audited `application.binding_call`. |  |
@@ -882,6 +884,10 @@ Fields marked * are required.
 - `description`: At most 200 characters.
 - `events`: Event types (default all).
 - `url`*: `https://…` (`http://` only to localhost).
+
+## EnvironmentPatch
+
+- `dns`
 
 ## EventInput
 
