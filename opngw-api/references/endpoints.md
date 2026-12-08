@@ -17,6 +17,9 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/acme-server` | Internal ACME server: directory URL and binding keys. |  |
 | `POST /tenants/{tenant}/acme-server/eab-keys` | Creates a binding key for ACME clients of targets. | `EabKeyRequest` |
 | `DELETE /tenants/{tenant}/acme-server/eab-keys/{id}` | Deletes a binding key; accounts created with it stop working. |  |
+| `DELETE /tenants/{tenant}/applications/{id}/environments/{environment}/acme-key` | Revokes an environment's ACME keys at once: they and their accounts are removed, and so is the key in the environment's secrets. The next deployment makes a new key if a component still has `acme: true`; certificates already issued stay valid until revoked under certificates. |  |
+| `GET /tenants/{tenant}/applications/{id}/environments/{environment}/acme-key` | The ACME key of an application environment. |  |
+| `POST /tenants/{tenant}/applications/{id}/environments/{environment}/acme-key/rotate` | Rotates an environment's ACME key: a new key for the components with `acme: true`; the previous one keeps working for 24 hours, then it and its accounts are removed. | `RotateAcmeKey` |
 | `GET /tenants/{tenant}/deployments/{revision}/dns-declarations` | Reads the DNS declarations captured with a deployed revision. |  |
 | `POST /tenants/{tenant}/deployments/{revision}/dns/apply` | Explicitly applies conflict-free DNS changes for a deployed revision and records an audit summary. Conflicting, unowned, or in-flight entries are never mutated; owned deletions run only when `allow_deletes` is `true`. | `DeploymentDnsApplyRequest` |
 | `GET /tenants/{tenant}/deployments/{revision}/dns/preview` | Reads the declarations captured with a revision and compares them with the previous revision. A missing target declaration is a delete candidate only for a still-owned provider record. |  |
