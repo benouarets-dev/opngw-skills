@@ -3,7 +3,7 @@ name: opngw-protection
 description: "Protect APIs behind opngw: rate limits, quotas, managed WAF rules, custom firewall rules and their expression language, bot scores and challenges, spam heuristics, OpenAPI request validation, CORS and size limits. Use when hardening routes, writing firewall rules, handling 429 or blocked requests, or tuning false positives."
 license: AGPL-3.0-only (text), MIT (code examples and starters)
 metadata:
-  version: "0.1.14"
+  version: "0.2.0"
 ---
 
 # Protect APIs
