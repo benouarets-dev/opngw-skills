@@ -83,6 +83,15 @@ jq -n '{environment: "production"}' |
 
 Runtime logs (`GET …/applications/{id}/logs`) need `config:deploy`; output may contain personal data.
 
+DNS for an application's hosts (ADR-0168 §3, `config:write`): `PATCH $APP_URL/environments/{env}`
+`{"dns": {"provider": "<name or id>", "zone": "example.com"}}` binds an environment to a DNS
+provider of the tenant (`"dns": null` removes it; `409 dns_in_manifest` while `opngw.yaml`
+declares it; `422 dns_target_missing` without `[hosting] dns_target`/`dns_addresses`). After
+each successful deployment its single view carries `dns: {state, records: [{name, type, action,
+detail}]}`; provider errors never fail the deployment. `POST $APP_URL/deployments/{id}/dns-sync`
+retries synchronously and answers that status (`409 not_live`, `409 no_dns_binding`). Audit:
+`application.dns_binding.set|delete`, `dns.record.write|delete`.
+
 Email sending (ADR-0108; `503` without `[email]`): add a domain as a zone plus an optional
 subdomain (`{"zone": "example.com", "subdomain": "mail"}`; empty subdomain = the zone itself, next
 to its current mail provider), publish the records of its DNS plan (DKIM, return-path SPF; DMARC

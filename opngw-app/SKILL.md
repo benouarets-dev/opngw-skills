@@ -198,7 +198,9 @@ wins; a host already under the value stays). The deployment stores the manifest 
 environment, so routing, certificates, redirect URIs and a directory opngw creates follow. URLs in
 `env` are not rewritten: override them under `environments.<env>.components`. On installations
 whose own PKI issues route certificates, containers trust its root CA
-(`/etc/opngw-trust/opngw-root-ca.pem`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_DIR`).
+(`/etc/opngw-trust/opngw-root-ca.pem`, `NODE_EXTRA_CA_CERTS`, `SSL_CERT_DIR`). DNS for them:
+`environments.<env>.dns: { provider, zone }` publishes the route hosts through a tenant DNS
+provider after every deployment (ADR-0168 §3, [references/dns.md](references/dns.md)).
 
 Previews (ADR-0100): with automatic deployment on and an environment `pull_requests: true`, every
 pull request against the connected branch deploys its head (with the head's `opngw.yaml`) as
