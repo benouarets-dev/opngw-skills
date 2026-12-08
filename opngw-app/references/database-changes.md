@@ -6,6 +6,9 @@ PostgreSQL tables are `schema.table` or `table` (= `public.table`). Never captur
 starting with `opngw_`/`sqlite_`/`_cf_`, SQLite virtual and shadow tables, PostgreSQL system
 schemas and `opngw_*` schemas.
 
+Pushed to browsers over WebSockets with RLS per subscriber (`changes.realtime`, ADR-0170):
+[realtime-changes.md](realtime-changes.md).
+
 ## Event
 
 ```json

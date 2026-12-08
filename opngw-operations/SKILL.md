@@ -144,6 +144,11 @@ export function verify(secret, header, rawBody) {
 - Each replica also shows `stored_bytes` (bytes on that node; copies inside a bucket share
   content-addressed chunks, ADR-0161), `scrub_repaired` (damaged or missing chunks fetched again
   from another replica) and `scrub_failed` (chunks no replica could supply: investigate the disk).
+- Realtime database changes (ADR-0170): sockets closed with 4000 (no heartbeat 60 s), 4001
+  (kicked), 4003 (public key rotated: new key), 4008 (slow consumer), 4009 (no join in 10 s);
+  `system checks_behind` means checks lag > 10 s (busy table × many identities), `refetch` a lost
+  cursor; a missed check never leaks a row. `GET …/realtime/changes/connections`, kick, revoke
+  tokens, limits: [realtime-changes.md](../opngw-app/references/realtime-changes.md).
 
 ## Move a tenant
 
