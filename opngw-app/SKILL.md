@@ -124,7 +124,8 @@ service only other components reach; with `replicas: 0` it is only built, and ot
 get its image as `${OPNGW_IMAGE_<component>}`. An `isolate` (ADR-0086) runs a Workers-style module
 (`export default { fetch(request, env) }`) in workerd instead of a container: `isolate: { main:
 index.js, compatibility_date: YYYY-MM-DD, compatibility_flags: [...] }`, the bundle in `/worker`
-of the built image, routes like an `api`, `resources.memory` 16Mi–512Mi; no port, start, release,
+of the built image, routes like an `api`, `resources.memory` 128Mi–512Mi (less is raised to 128Mi
+with the deployment warning `isolate_memory_raised`, rejected from v0.3); no port, start, release,
 health, volumes, preset, or replicas other than 1. SQLite and bucket bindings are D1/R2-like
 objects in `env`; PostgreSQL bindings are not available in isolates yet. Deploying isolates needs
 a runner from agent 0.1.5 with `--workerd-image`, else `409 no_isolate_runner`. Check the file offline with `opngw app validate`; every
