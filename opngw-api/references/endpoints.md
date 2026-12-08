@@ -809,14 +809,14 @@ Fields marked * are required.
 
 ## DnsProviderChoice
 
-- `provider_id`*: A DNS provider of the tenant (`/tenants/{tenant}/dns-providers`): Cloudflare or Technitium.
+- `provider_id`*: A DNS provider of the tenant (`/tenants/{tenant}/dns-providers`): Cloudflare, Technitium or Hetzner.
 
 ## DnsProviderRequest
 
-- `kind`*: `cloudflare`, `technitium` or `webhook`.
+- `kind`*: `cloudflare`, `hetzner`, `technitium` or `webhook`.
 - `name`*: Name, unique in the tenant.
 - `propagation_seconds`: Seconds to wait for propagation before validation (default 30, at most 600).
-- `secret`: Cloudflare or Technitium API token, or webhook bearer token (optional for webhooks).
+- `secret`: Cloudflare, Hetzner or Technitium API token, or webhook bearer token (optional for webhooks).
 - `url`: Webhook base URL (must start with a prefix allowed in `[acme] dns_webhooks`) or Technitium base URL (a prefix allowed in `[dns.technitium] allowed_urls`).
 
 ## DnsRecordInput
