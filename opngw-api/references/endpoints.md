@@ -145,6 +145,10 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 | `GET /tenants/{tenant}/applications/{id}/triggers` | Fires of the application's cron triggers, newest first (the 100 newest per trigger are kept). |  |
 | `DELETE /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Removes a variable value (its default applies again). |  |
 | `PUT /tenants/{tenant}/applications/{id}/variables/{environment}/{name}` | Sets a variable of one environment. | `VariableInput` |
+| `GET /tenants/{tenant}/container-registries` | The tenant's external container registries. |  |
+| `POST /tenants/{tenant}/container-registries` | Adds an external container registry. | `CreateContainerRegistry` |
+| `DELETE /tenants/{tenant}/container-registries/{id}` | Deletes an external container registry; deployments that name it fail to build or pull. |  |
+| `PUT /tenants/{tenant}/container-registries/{id}` | Replaces host, login and password of an external container registry. | `UpdateContainerRegistry` |
 | `GET /tenants/{tenant}/github` | GitHub in a tenant: whether the app exists and the installations the caller can use here. |  |
 | `GET /tenants/{tenant}/github/repositories` | Repositories for the repository picker: those of the organization's installations and of the caller's own, each tagged with its source. |  |
 | `GET /tenants/{tenant}/grants` | The tenant's management grants, newest request first. |  |
@@ -487,7 +491,7 @@ apply: reading needs `config:read` or `audit:read`, changing `config:write`, dep
 |---|---|---|
 | `GET /tenants/{tenant}/storage/buckets` | The tenant's buckets. |  |
 | `POST /tenants/{tenant}/storage/buckets` | Creates a bucket. | `BucketInput` |
-| `DELETE /tenants/{tenant}/storage/buckets/{name}` | Removes a bucket; storage nodes delete its objects. |  |
+| `DELETE /tenants/{tenant}/storage/buckets/{name}` | Removes a bucket; storage nodes delete its objects. A bucket that is an Iceberg warehouse keeps its catalog's tables in it, so it is refused until the catalog is disabled. |  |
 | `GET /tenants/{tenant}/storage/buckets/{name}/domains/custom` | The bucket's custom domains. |  |
 | `POST /tenants/{tenant}/storage/buckets/{name}/domains/custom` | Adds a custom domain. | `CustomDomainInput` |
 | `DELETE /tenants/{tenant}/storage/buckets/{name}/domains/custom/{domain}` | Removes a custom domain; the gateways stop serving it. |  |
@@ -752,6 +756,13 @@ Fields marked * are required.
 - `jit`: Create unknown people of the verified domains (tenant only).
 - `name`*: Name shown to people.
 - `saml_metadata`: SAML metadata (XML); fills entity id, sign-on URL and certificates.
+
+## CreateContainerRegistry
+
+- `host`*
+- `name`*
+- `password`*: Password or access token; write-only.
+- `username`*
 
 ## CreateZoneInput
 
@@ -1380,6 +1391,12 @@ Fields marked * are required.
 ## TurnKeyUpdate
 
 - `name`*
+
+## UpdateContainerRegistry
+
+- `host`*
+- `password`*: Password or access token; write-only.
+- `username`*
 
 ## UserUpdate
 
